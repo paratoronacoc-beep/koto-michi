@@ -58,6 +58,7 @@ export interface StrokeDataset {
   characters: Record<string, StrokeCharData>;
 }
 
+// 26 Curated Vocabulary Categories (15 original preserved + 11 V2 expansion)
 export type VocabCategoryId =
   | 'greetings'
   | 'self-intro'
@@ -65,35 +66,60 @@ export type VocabCategoryId =
   | 'days-dates'
   | 'time'
   | 'family'
+  | 'people'
   | 'food-drinks'
-  | 'school'
-  | 'transportation'
+  | 'fruits-veg'
   | 'shopping'
+  | 'money-prices'
+  | 'transportation'
   | 'places'
+  | 'home'
+  | 'school'
+  | 'daily-activities'
   | 'verbs'
   | 'adjectives'
-  | 'daily-activities'
-  | 'workplace';
+  | 'weather-seasons'
+  | 'body-health'
+  | 'colors-shapes'
+  | 'travel'
+  | 'public-facilities'
+  | 'workplace'
+  | 'office-comm'
+  | 'technology';
 
 export interface VocabCategoryMeta {
   id: VocabCategoryId;
   title: string;
   japaneseTitle: string;
-  unit: 1 | 2 | 3;
+  unit: number; // 1..10 progressive units
+  level: 'A1' | 'A1+' | 'A2';
   description: string;
+}
+
+export interface VocabUnitMeta {
+  unit: number;
+  title: string;
+  japaneseTitle: string;
+  level: 'A1' | 'A1+' | 'A2';
+  objective: string;
+  categories: VocabCategoryId[];
 }
 
 export interface VocabItem {
   id: string;
   category: VocabCategoryId;
-  unit: 1 | 2 | 3;
+  unit: number;
+  level?: 'A1' | 'A1+' | 'A2';
   japanese: string;
+  kanji?: string;
   kana: string;
   romaji: string;
   meaningId: string;
   partOfSpeech: string;
   formality: 'formal' | 'polite' | 'casual' | 'neutral';
   usageNoteId: string;
+  audioAvailable?: boolean;
+  reference?: string;
   example: {
     japanese: string;
     kana: string;
@@ -111,6 +137,7 @@ export interface GrammarPoint {
   summaryId: string;
   explanationId: string[];
   formalityNote: string;
+  linkedTopicNote?: string;
   examples: {
     japanese: string;
     kana: string;
@@ -152,6 +179,7 @@ export interface DialogueScenario {
   japaneseTitle: string;
   situation: string;
   level: 'Pemula A1' | 'Dasar A1+' | 'Praktis A2';
+  structureNoteId?: string;
   lines: DialogueLine[];
   keyExpressions: {
     japanese: string;
@@ -200,7 +228,14 @@ export interface RoleplayScenario {
   steps: RoleplayStep[];
 }
 
-export type CultureSectionId = 'basic' | 'waste' | 'workplace' | 'daily-life';
+// 6 Culture Academy Categories (4 original preserved + transportation & disaster)
+export type CultureSectionId =
+  | 'daily-life'
+  | 'basic'
+  | 'waste'
+  | 'transportation'
+  | 'disaster'
+  | 'workplace';
 
 export interface CultureReference {
   title: string;
@@ -210,11 +245,21 @@ export interface CultureReference {
   scopeNote?: string;
 }
 
+export interface CultureInteractiveScenario {
+  prompt: string;
+  options: {
+    label: string;
+    isRecommended: boolean;
+    feedback: string;
+  }[];
+}
+
 export interface CultureTopic {
   id: string;
   section: CultureSectionId;
   title: string;
   subtitle: string;
+  learningObjective?: string;
   japaneseTerm: string;
   reading: string;
   regionNotice?: string;
@@ -236,6 +281,7 @@ export interface CultureTopic {
     romaji: string;
     meaningId: string;
   }[];
+  interactiveScenario?: CultureInteractiveScenario;
   miniQuiz: {
     question: string;
     options: string[];
@@ -245,10 +291,90 @@ export interface CultureTopic {
   references: CultureReference[];
 }
 
+export interface CultureSimulation {
+  id: string;
+  title: string;
+  category: CultureSectionId;
+  badge: string;
+  regionNotice?: string;
+  description: string;
+  steps: {
+    prompt: string;
+    contextNote?: string;
+    options: {
+      label: string;
+      isCorrect: boolean;
+      explanation: string;
+    }[];
+  }[];
+}
+
+// Focus Timer & Study Sessions (V2)
+export type StudyCategoryId =
+  | 'hiragana'
+  | 'katakana'
+  | 'vocabulary'
+  | 'grammar'
+  | 'conversation'
+  | 'writing'
+  | 'culture'
+  | 'general';
+
+export type TimerMode = 'stopwatch' | 'pomodoro' | 'open';
+
+export interface StudySession {
+  id: string;
+  category: StudyCategoryId;
+  mode: TimerMode;
+  plannedDurationSeconds?: number;
+  startTimestamp: string;
+  endTimestamp: string;
+  focusedSeconds: number;
+  completed: boolean;
+  timeZone: string;
+  dateKey: string; // Local YYYY-MM-DD
+  source?: 'timer' | 'practice';
+}
+
+export interface ActiveTimerSnapshot {
+  sessionId: string;
+  mode: TimerMode;
+  category: StudyCategoryId;
+  plannedDurationSeconds: number;
+  startedAtMs: number;
+  runningSinceMs: number | null;
+  accumulatedMs: number;
+  status: 'running' | 'paused';
+  pausedReason?: 'manual' | 'background' | 'idle';
+  timeZone: string;
+}
+
+// Study League (Privacy-first, opt-in)
+export interface FriendLeagueEntry {
+  id: string;
+  displayName: string;
+  avatarSeal: string;
+  dailyMinutes: number;
+  weeklyMinutes: number;
+  monthlyMinutes: number;
+  completedSessions: number;
+  lessonsCompleted: number;
+  periodDateKey: string;
+  importedAt: string;
+}
+
+export interface LeagueProfile {
+  optedIn: boolean;
+  displayName: string;
+  avatarSeal: string;
+  joinedAt?: string;
+  friends: FriendLeagueEntry[];
+}
+
 export interface SrsCardRecord {
   itemId: string;
   itemType: 'hiragana' | 'katakana' | 'vocab';
-  due: string; // ISO string
+  due: string;
   stability: number;
   difficulty: number;
   elapsed_days: number;
@@ -256,7 +382,7 @@ export interface SrsCardRecord {
   learning_steps: number;
   reps: number;
   lapses: number;
-  state: number; // 0=New, 1=Learning, 2=Review, 3=Relearning
+  state: number;
   last_review?: string;
   mastery: MasteryLevel;
   correctCount: number;
@@ -272,11 +398,13 @@ export interface WritingCharStat {
 }
 
 export interface DailyActivity {
-  date: string; // YYYY-MM-DD
+  date: string; // Local YYYY-MM-DD
   reviewsCompleted: number;
   quizAnswered: number;
   quizCorrect: number;
   charactersWritten: number;
+  focusedSeconds?: number;
+  vocabStudied?: number;
   xpEarned: number;
 }
 
@@ -295,17 +423,28 @@ export interface UserSettings {
   audioEnabled: boolean;
   audioRate: number;
   uiSoundEffects: boolean;
-  dailyGoal: number;
+  dailyGoal: number; // V1 action goal preserved
+  dailyFocusMinutesGoal: number; // V2 streak qualification target (default 15)
+  dailyVocabGoal: number; // V2 daily vocabulary target (default 10)
+  timeZone: string; // IANA timezone string
+  timerIdleMinutes: number; // 0 = off, default 10
+  pauseOnHiddenTab: boolean;
   showConsistency: boolean;
   kanaFontStyle: 'kyokasho' | 'gothic';
 }
 
 export interface UserProgressState {
-  version: number;
+  version: number; // 2 in V2
   srsCards: Record<string, SrsCardRecord>;
   writingStats: Record<string, WritingCharStat>;
   completedLessons: string[];
   completedCultureQuizzes: Record<string, { score: number; total: number; completedAt: string }>;
+  completedCultureScenarios: Record<string, { score: number; total: number; completedAt: string }>;
+  completedVocabUnits: number[];
+  favoriteVocabIds: string[];
+  studySessions: StudySession[];
+  activeTimerSnapshot: ActiveTimerSnapshot | null;
+  leagueProfile: LeagueProfile;
   activityLog: Record<string, DailyActivity>;
   totalXp: number;
   lastVisited: {

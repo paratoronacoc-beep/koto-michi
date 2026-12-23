@@ -40,7 +40,8 @@
   justify-content: center;
   gap: var(--space-2);
   min-height: 40px;
-  padding: 0 var(--space-4);
+  max-width: 100%;
+  padding: 6px var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -49,7 +50,9 @@
     border-color var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard),
     transform 90ms var(--ease-standard);
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .btn:active:not(:disabled) {
@@ -100,7 +103,7 @@
 
 .btn-sm {
   min-height: 34px;
-  padding: 0 var(--space-3);
+  padding: 5px var(--space-3);
   font-size: var(--text-xs);
 }
 
@@ -578,3 +581,103 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* V2 Activity Heatmap (GitHub-inspired Washi & Matcha scale) */
+.heatmap-cell {
+  border-radius: 3px;
+  border: 1px solid var(--border-hairline);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, outline-color 0.12s ease;
+}
+
+.heatmap-cell:hover {
+  transform: scale(1.12);
+}
+
+.heatmap-cell.selected {
+  outline: 2px solid var(--accent-indigo);
+  outline-offset: 1px;
+}
+
+.heatmap-lvl-0 {
+  background: var(--bg-subtle);
+}
+
+.heatmap-lvl-1 {
+  background: #d7e5cf;
+  border-color: #bfd4b3;
+}
+
+.heatmap-lvl-2 {
+  background: #89b37c;
+  border-color: #709e63;
+}
+
+.heatmap-lvl-3 {
+  background: #3f7045;
+  border-color: #2f5834;
+}
+
+[data-theme='dark'] .heatmap-lvl-0 {
+  background: #23221f;
+  border-color: #34322d;
+}
+
+[data-theme='dark'] .heatmap-lvl-1 {
+  background: #28422b;
+  border-color: #355839;
+}
+
+[data-theme='dark'] .heatmap-lvl-2 {
+  background: #46784c;
+  border-color: #56915d;
+}
+
+[data-theme='dark'] .heatmap-lvl-3 {
+  background: #77b87e;
+  border-color: #8fd196;
+}
+
+/* V2 Streak Weekly Row */
+.streak-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .streak-week-grid {
+    gap: 4px;
+  }
+}
+
+.streak-day-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  text-align: center;
+  min-width: 0;
+}
+
+.streak-day-tile.completed {
+  background: var(--accent-matcha-soft);
+  border-color: var(--accent-matcha-border);
+}
+
+.streak-day-tile.today {
+  border: 1.5px solid var(--accent-indigo);
+  background: var(--accent-indigo-soft);
+}
+
+.streak-day-tile.partial {
+  background: var(--accent-amber-soft);
+  border-color: var(--accent-amber-border);
+}
+

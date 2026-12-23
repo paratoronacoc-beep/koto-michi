@@ -5,20 +5,27 @@ import {
   BookOpen,
   CheckCircle2,
   Compass,
+  Flame,
   Globe2,
   MessageSquare,
   PenTool,
   RotateCcw,
+  Timer,
+  Trophy,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { HIRAGANA_BASIC } from '../data/hiragana';
 import { KATAKANA_BASIC } from '../data/katakana';
 import { VOCABULARY_ITEMS } from '../data/vocabulary';
-import { CULTURE_TOPICS } from '../data/culture';
-import { getTodayKey } from '../services/storage';
+import { CULTURE_SIMULATIONS, CULTURE_TOPICS } from '../data/culture';
+import { DIALOGUE_SCENARIOS } from '../data/conversation';
+import { GRAMMAR_POINTS } from '../data/grammar';
+import { buildActivityHeatmap } from '../services/streak';
+import { formatDateKeyId, formatDurationId } from '../services/dateUtils';
+import { ActivityHeatmap } from '../components/ActivityHeatmap';
 
 export const DashboardPage: React.FC = () => {
-  const { state, dueCards, todayActivity, consistentDaysCount } = useApp();
+  const { state, dueCards, todayActivity, streakSummary, streakAchievements } = useApp();
 
   const stats = useMemo(() => {
     const hStarted = HIRAGANA_BASIC.filter((k) => Boolean(state.srsCards[k.id])).length;
@@ -28,14 +35,37 @@ export const DashboardPage: React.FC = () => {
     const vocabStudied = VOCABULARY_ITEMS.filter((v) => Boolean(state.srsCards[v.id])).length;
     const writtenCount = Object.keys(state.writingStats).length;
     const cultureDone = Object.keys(state.completedCultureQuizzes).length;
-    return { hStarted, hMastered, kStarted, kMastered, vocabStudied, writtenCount, cultureDone };
+    const simsDone = Object.keys(state.completedCultureScenarios).length;
+    return { hStarted, hMastered, kStarted, kMastered, vocabStudied, writtenCount, cultureDone, simsDone };
   }, [state]);
+
+  const heatmapDays = useMemo(
+    () =>
+      buildActivityHeatmap(
+        state.studySessions,
+        state.activityLog,
+        state.settings.dailyFocusMinutesGoal,
+        state.settings.timeZone,
+        84,
+      ),
+    [
+      state.studySessions,
+      state.activityLog,
+      state.settings.dailyFocusMinutesGoal,
+      state.settings.timeZone,
+    ],
+  );
+
+  const unlockedStreakCount = streakAchievements.filter((a) => a.unlocked).length;
 
   const todayActions =
     todayActivity.reviewsCompleted +
     todayActivity.quizAnswered +
     todayActivity.charactersWritten;
-  const dailyPct = Math.min(100, Math.round((todayActions / Math.max(1, state.settings.dailyGoal)) * 100));
+  const dailyActionPct = Math.min(
+    100,
+    Math.round((todayActions / Math.max(1, state.settings.dailyGoal)) * 100),
+  );
 
   // Context-aware next step recommendation
   const nextRecommendation = useMemo(() => {
@@ -43,9 +73,22 @@ export const DashboardPage: React.FC = () => {
       return {
         kicker: 'Prioritas Ingatan (FSRS)',
         title: `Selesaikan ${dueCards.length} Ulasan Jatuh Tempo`,
-        body: 'Meninjau ulang karakter tepat sebelum terlupa adalah cara paling efisien memperkuat ingatan jangka panjang.',
+        body: 'Meninjau ulang karakter & kosakata tepat sebelum terlupa adalah cara paling efisien memperkuat ingatan jangka panjang.',
         to: '/ulasan',
         cta: 'Mulai Daily Review',
+      };
+    }
+    if (!streakSummary.todayQualified) {
+      const remainingMin = Math.max(
+        1,
+        streakSummary.targetMinutes - streakSummary.todayFocusedMinutes,
+      );
+      return {
+        kicker: 'Target Fokus Hari Ini',
+        title: `Selesaikan ${remainingMin} Menit Fokus di Koto Focus`,
+        body: `Catat sesi belajar terukur (${streakSummary.todayFocusedMinutes}/${streakSummary.targetMinutes} menit hari ini) untuk menyelesaikan target harian dan memperpanjang streak Anda.`,
+        to: '/fokus',
+        cta: 'Mulai Koto Focus Timer',
       };
     }
     if (stats.hStarted < 15) {
@@ -75,46 +118,23 @@ export const DashboardPage: React.FC = () => {
         cta: 'Buka Modul Katakana',
       };
     }
-    if (stats.vocabStudied < 15) {
+    if (stats.vocabStudied < 25) {
       return {
         kicker: 'Tahap 3 · Perbendaharaan Kata',
-        title: 'Pelajari Kosakata Dasar & Perkenalan Diri',
-        body: 'Gabungkan kemampuan membaca Kana Anda dengan 15 kategori kosakata pemula dan pembuat naskah perkenalan diri.',
+        title: `Jelajahi ${VOCABULARY_ITEMS.length} Kosakata Dasar (10 Unit)`,
+        body: 'Pelajari kosakata terkurasi A1–A2 lengkap dengan flashcard FSRS, latihan kalimat, dan daftar favorit.',
         to: '/kosakata',
-        cta: 'Buka Kosakata Dasar',
+        cta: 'Buka Kosakata',
       };
     }
     return {
       kicker: 'Tahap Lanjutan · Konteks Nyata',
-      title: 'Praktik Percakapan & Budaya Kerja Jepang',
-      body: 'Latih dialog situasional, roleplay kafe/kantor, sistem pemilahan sampah, hingga etika Hō-Ren-Sō.',
-      to: '/percakapan',
-      cta: 'Buka Modul Percakapan',
+      title: 'Praktik Percakapan & Japanese Culture Academy',
+      body: `Latih ${DIALOGUE_SCENARIOS.length} dialog situasional, ${GRAMMAR_POINTS.length} tata bahasa, serta ${CULTURE_TOPICS.length} materi budaya & ${CULTURE_SIMULATIONS.length} simulasi.`,
+      to: '/budaya',
+      cta: 'Buka Culture Academy',
     };
-  }, [dueCards.length, stats]);
-
-  // Last 7 days gentle consistency dots
-  const last7Days = useMemo(() => {
-    const days: { key: string; label: string; active: boolean; count: number }[] = [];
-    const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    const now = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(now.getDate() - i);
-      const key = getTodayKey(d);
-      const log = state.activityLog[key];
-      const count = log
-        ? log.reviewsCompleted + log.quizAnswered + log.charactersWritten
-        : 0;
-      days.push({
-        key,
-        label: dayNames[d.getDay()],
-        active: count > 0,
-        count,
-      });
-    }
-    return days;
-  }, [state.activityLog]);
+  }, [dueCards.length, streakSummary, stats]);
 
   // Row-by-row summary of Basic Hiragana & Katakana
   const kanaRowLedger = useMemo(() => {
@@ -150,33 +170,167 @@ export const DashboardPage: React.FC = () => {
       <header className="page-header">
         <div>
           <div className="page-kicker">
-            <span className="jp">ことみち</span> · Ringkasan Belajar
+            <span className="jp">ことみち</span> · Ekosistem Belajar Bahasa &amp; Budaya Jepang
           </div>
           <h1>Selamat datang di KotoMichi</h1>
           <p className="page-lead">
-            Belajar bahasa dan budaya Jepang secara bertahap, tenang, dan terukur — langsung di perangkat Anda tanpa perlu akun.
+            Belajar Kana, 260 kosakata, percakapan, tata bahasa, dan Culture Academy dengan ritme terukur — lokal, offline, dan tanpa akun wajib.
           </p>
         </div>
 
         <div className="row-wrap">
-          <Link to={state.lastVisited.path} className="btn btn-secondary">
-            <span>Lanjutkan: {state.lastVisited.label}</span>
+          <Link to="/fokus" className="btn btn-primary">
+            <Timer size={16} aria-hidden="true" />
+            <span>Mulai Koto Focus</span>
           </Link>
-          <Link to={dueCards.length > 0 ? '/ulasan' : '/jalur'} className="btn btn-primary">
+          <Link to={dueCards.length > 0 ? '/ulasan' : state.lastVisited.path} className="btn btn-secondary">
             {dueCards.length > 0 ? (
               <>
                 <RotateCcw size={16} aria-hidden="true" />
                 <span>Ulasan Hari Ini ({dueCards.length})</span>
               </>
             ) : (
-              <>
-                <Compass size={16} aria-hidden="true" />
-                <span>Buka Jalur Belajar</span>
-              </>
+              <span>Lanjutkan: {state.lastVisited.label}</span>
             )}
           </Link>
         </div>
       </header>
+
+      {/* ================================================================= */}
+      {/* KOTO V2 STREAK DASHBOARD HERO                                     */}
+      {/* ================================================================= */}
+      {state.settings.showConsistency && (
+        <section
+          className="surface stack-md"
+          aria-labelledby="streak-hero-heading"
+          style={{
+            borderLeft: `4px solid ${
+              streakSummary.todayQualified ? 'var(--accent-matcha)' : 'var(--accent-vermilion)'
+            }`,
+          }}
+        >
+          <div className="row-between" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
+            <div className="stack-sm" style={{ gap: 4 }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--ink-muted)' }}>
+                CURRENT STREAK · KALENDER LOKAL ({state.settings.timeZone})
+              </div>
+              <div className="row" style={{ gap: 10, alignItems: 'baseline' }}>
+                <Flame
+                  size={28}
+                  color={streakSummary.currentStreak > 0 ? 'var(--accent-vermilion)' : 'var(--ink-muted)'}
+                  aria-hidden="true"
+                />
+                <h2 id="streak-hero-heading" style={{ fontSize: '2rem', lineHeight: 1.1 }}>
+                  {streakSummary.currentStreak} HARI
+                </h2>
+                {streakSummary.todayQualified ? (
+                  <span className="tag tag-matcha">Target Hari Ini Tercapai</span>
+                ) : (
+                  <span className="tag tag-amber">Belum Capai Target Hari Ini</span>
+                )}
+              </div>
+              <div className="row-wrap" style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', gap: 16 }}>
+                <span>
+                  Rekor terpanjang: <strong className="mono">{streakSummary.longestStreak} hari</strong>
+                </span>
+                <span>
+                  Total hari aktif: <strong className="mono">{streakSummary.totalActiveDays} hari</strong>
+                </span>
+                <span>
+                  Terakhir belajar:{' '}
+                  <strong>
+                    {streakSummary.lastStudyDateKey
+                      ? formatDateKeyId(streakSummary.lastStudyDateKey)
+                      : 'Belum ada sesi'}
+                  </strong>
+                </span>
+              </div>
+            </div>
+
+            <div className="stack-sm" style={{ minWidth: 230, flex: '0 1 320px' }}>
+              <div className="row-between" style={{ fontSize: '0.82rem' }}>
+                <span style={{ fontWeight: 600 }}>Fokus Hari Ini</span>
+                <span className="mono" style={{ fontWeight: 700, color: 'var(--accent-indigo)' }}>
+                  {formatDurationId(streakSummary.todayFocusedSeconds)} / {streakSummary.targetMinutes}m (
+                  {streakSummary.todayProgressPct}%)
+                </span>
+              </div>
+              <div className="progress-track" style={{ height: 10 }}>
+                <div
+                  className={`progress-fill${streakSummary.todayQualified ? ' matcha' : ' vermilion'}`}
+                  style={{ width: `${streakSummary.todayProgressPct}%` }}
+                />
+              </div>
+              <div className="row-between" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                <span>Streak dihitung dari sesi belajar nyata, bukan sekadar membuka halaman.</span>
+              </div>
+            </div>
+          </div>
+
+          {streakSummary.todayQualified && (
+            <div className="callout matcha" role="status">
+              <CheckCircle2 size={18} color="var(--accent-matcha)" aria-hidden="true" />
+              <span style={{ fontSize: '0.86rem' }}>
+                <strong>Target fokus harian ({streakSummary.targetMinutes} menit) terpenuhi!</strong> Hari ini tercatat sebagai hari kualifikasi streak Anda.
+              </span>
+            </div>
+          )}
+
+          {/* Weekly Activity Calendar (Mon–Sun) */}
+          <div className="stack-sm">
+            <div className="row-between">
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
+                Kalender Aktivitas Minggu Ini (Senin–Minggu)
+              </span>
+              <Link to="/progres" className="btn btn-ghost btn-sm">
+                Statistik &amp; {unlockedStreakCount}/{streakAchievements.length} Pencapaian
+              </Link>
+            </div>
+            <div className="streak-week-grid">
+              {streakSummary.weeklyCalendar.map((day) => {
+                const statusLabel =
+                  day.status === 'completed'
+                    ? 'Selesai'
+                    : day.status === 'today'
+                      ? 'Hari Ini'
+                      : day.status === 'partial'
+                        ? `${day.focusedMinutes}m`
+                        : day.status === 'upcoming'
+                          ? '—'
+                          : 'Kosong';
+                return (
+                  <div
+                    key={day.dateKey}
+                    className={`streak-day-tile ${day.status}`}
+                    title={`${day.dayName} (${day.dateKey}): ${day.focusedMinutes} menit`}
+                  >
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
+                      {day.dayShort}
+                    </span>
+                    {day.status === 'completed' ? (
+                      <CheckCircle2 size={17} color="var(--accent-matcha)" aria-hidden="true" />
+                    ) : (
+                      <span
+                        className="mono"
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          color: day.status === 'today' ? 'var(--accent-indigo)' : 'var(--ink-muted)',
+                        }}
+                      >
+                        {day.focusedMinutes > 0 ? `${day.focusedMinutes}m` : '·'}
+                      </span>
+                    )}
+                    <span style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>
+                      {statusLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Unified Editorial Metric Strip */}
       <section aria-label="Ringkasan kemampuan utama" className="metric-strip">
@@ -195,18 +349,18 @@ export const DashboardPage: React.FC = () => {
           <span className="metric-note">{stats.kMastered} dikuasai jangka panjang</span>
         </div>
         <div className="metric-cell">
-          <span className="metric-label">Ulasan Hari Ini</span>
-          <span className="metric-value" style={{ color: dueCards.length > 0 ? 'var(--accent-vermilion)' : 'var(--accent-matcha)' }}>
-            {dueCards.length}
+          <span className="metric-label">Total Waktu Fokus</span>
+          <span className="metric-value" style={{ color: 'var(--accent-indigo)' }}>
+            {formatDurationId(streakSummary.totalFocusedSeconds)}
           </span>
-          <span className="metric-note">
-            {dueCards.length > 0 ? 'Siap ditinjau di Pusat Ulasan' : 'Semua jadwal FSRS terkejar'}
-          </span>
+          <span className="metric-note">{state.studySessions.length} sesi tercatat akurat</span>
         </div>
         <div className="metric-cell">
-          <span className="metric-label">Latihan Menulis</span>
-          <span className="metric-value">{stats.writtenCount}</span>
-          <span className="metric-note">karakter pernah dilatih di Writing Lab</span>
+          <span className="metric-label">Kosakata &amp; Menulis</span>
+          <span className="metric-value">
+            {stats.vocabStudied} / {VOCABULARY_ITEMS.length}
+          </span>
+          <span className="metric-note">{stats.writtenCount} huruf Kana dilatih menulis</span>
         </div>
       </section>
 
@@ -236,6 +390,14 @@ export const DashboardPage: React.FC = () => {
                 Lihat seluruh peta belajar
               </Link>
             </div>
+          </section>
+
+          {/* GitHub-style Activity Heatmap */}
+          <section className="surface" aria-label="Heatmap aktivitas belajar 12 minggu">
+            <ActivityHeatmap
+              days={heatmapDays}
+              targetMinutes={state.settings.dailyFocusMinutesGoal}
+            />
           </section>
 
           {/* Workbook-style Kana Mastery Ledger */}
@@ -305,102 +467,77 @@ export const DashboardPage: React.FC = () => {
 
         {/* Right Editorial Rail */}
         <aside className="stack-md">
-          {/* Daily Goal & Gentle Consistency */}
+          {/* Daily Practice Actions */}
           <section className="surface stack-md" aria-labelledby="daily-goal-heading">
             <div className="row-between">
-              <h3 id="daily-goal-heading">Target Belajar Hari Ini</h3>
+              <h3 id="daily-goal-heading">Aksi Latihan Hari Ini</h3>
               <span className="mono" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-indigo)' }}>
                 {todayActions} / {state.settings.dailyGoal} aksi
               </span>
             </div>
-            <div className="progress-track" style={{ height: 10 }}>
+            <div className="progress-track" style={{ height: 8 }}>
               <div
-                className={`progress-fill${dailyPct >= 100 ? ' matcha' : ''}`}
-                style={{ width: `${dailyPct}%` }}
+                className={`progress-fill${dailyActionPct >= 100 ? ' matcha' : ''}`}
+                style={{ width: `${dailyActionPct}%` }}
               />
             </div>
             <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-              {dailyPct >= 100
-                ? 'Target harian tercapai! Istirahat yang cukup juga membantu otak mengonsolidasi ingatan.'
-                : 'Setiap ulasan flashcard, jawaban kuis, atau goresan Writing Lab dihitung ke target hari ini.'}
+              {dailyActionPct >= 100
+                ? 'Target latihan aksi harian tercapai! Padukan dengan Koto Focus untuk menjaga kualitas sesi.'
+                : 'Ulasan flashcard, soal kuis, dan latihan goresan Writing Lab dihitung otomatis ke target aksi.'}
             </p>
-
-            {state.settings.showConsistency && (
-              <>
-                <hr className="divider" style={{ margin: '8px 0' }} />
-                <div className="row-between">
-                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--ink-secondary)' }}>
-                    Ritme 7 Hari Terakhir
-                  </span>
-                  <span className="tag tag-matcha">{consistentDaysCount} hari aktif</span>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
-                  {last7Days.map((d) => (
-                    <div
-                      key={d.key}
-                      title={`${d.key}: ${d.count} aktivitas`}
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: 4,
-                        padding: '6px 2px',
-                        borderRadius: 6,
-                        background: d.active ? 'var(--accent-matcha-soft)' : 'var(--bg-subtle)',
-                        border: `1px solid ${d.active ? 'var(--accent-matcha-border)' : 'var(--border-hairline)'}`,
-                      }}
-                    >
-                      <span style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>{d.label}</span>
-                      {d.active ? (
-                        <CheckCircle2 size={15} color="var(--accent-matcha)" aria-hidden="true" />
-                      ) : (
-                        <span style={{ width: 15, height: 15, display: 'inline-block', borderRadius: '50%', border: '1.5px solid var(--border-strong)' }} />
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <p style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
-                  Tanpa hukuman jika melewatkan hari — Anda bisa mematikan tampilan ritme ini di Pengaturan.
-                </p>
-              </>
-            )}
+            <div className="row-wrap">
+              <Link to="/fokus" className="btn btn-secondary btn-sm">
+                <Timer size={14} aria-hidden="true" />
+                <span>Timer Fokus</span>
+              </Link>
+              <Link to="/liga" className="btn btn-secondary btn-sm">
+                <Trophy size={14} aria-hidden="true" />
+                <span>Study League</span>
+              </Link>
+            </div>
           </section>
 
           {/* Direct Practical Entry Points */}
           <section className="surface stack-sm" aria-labelledby="shortcuts-heading">
             <h3 id="shortcuts-heading" style={{ marginBottom: 4 }}>
-              Ruang Praktik Cepat
+              Ekosistem Belajar KotoMichi
             </h3>
+
+            <Link to="/fokus" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <Timer size={17} color="var(--accent-vermilion)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Koto Focus — Study Timer</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    Pomodoro, Stopwatch &amp; 8 kategori belajar
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
+            <Link to="/liga" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <Trophy size={17} color="var(--accent-amber)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Koto Study League</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    {state.leagueProfile.optedIn
+                      ? `Aktif sebagai ${state.leagueProfile.displayName} · ${state.leagueProfile.friends.length} teman`
+                      : 'Kompetisi sehat opt-in (privasi terjaga)'}
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
             <Link to="/menulis" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="row-wrap">
                 <PenTool size={17} color="var(--accent-vermilion)" aria-hidden="true" />
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Kana Writing Lab</div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>Latihan menulis &amp; urutan goresan</div>
-                </div>
-              </div>
-              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
-            </Link>
-
-            <Link to="/percakapan" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <div className="row-wrap">
-                <MessageSquare size={17} color="var(--accent-indigo)" aria-hidden="true" />
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Perkenalan &amp; Dialog</div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>Self Intro Builder &amp; 9 skenario</div>
-                </div>
-              </div>
-              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
-            </Link>
-
-            <Link to="/budaya" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <div className="row-wrap">
-                <Globe2 size={17} color="var(--accent-matcha)" aria-hidden="true" />
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Budaya, Sampah &amp; Kerja</div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                    {stats.cultureDone}/{CULTURE_TOPICS.length} topik selesai kuis
-                  </div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>Latihan menulis &amp; urutan goresan KanjiVG</div>
                 </div>
               </div>
               <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
@@ -410,9 +547,48 @@ export const DashboardPage: React.FC = () => {
               <div className="row-wrap">
                 <BookOpen size={17} color="var(--accent-amber)" aria-hidden="true" />
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Kosakata Dasar (15 Tema)</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Kosakata ({VOCABULARY_ITEMS.length} Kata · 10 Unit)</div>
                   <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                    {stats.vocabStudied}/{VOCABULARY_ITEMS.length} kata aktif di ulasan
+                    {stats.vocabStudied}/{VOCABULARY_ITEMS.length} aktif di SRS · {state.favoriteVocabIds.length} favorit
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
+            <Link to="/percakapan" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <MessageSquare size={17} color="var(--accent-indigo)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Percakapan &amp; Tata Bahasa</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    {DIALOGUE_SCENARIOS.length} dialog, {GRAMMAR_POINTS.length} tata bahasa &amp; Builder
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
+            <Link to="/budaya" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <Globe2 size={17} color="var(--accent-matcha)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Japanese Culture Academy</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    {stats.cultureDone}/{CULTURE_TOPICS.length} artikel · {stats.simsDone}/{CULTURE_SIMULATIONS.length} simulasi
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
+            <Link to="/jalur" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <Compass size={17} color="var(--accent-indigo)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Jalur Belajar Terstruktur</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    Peta bertahap dari nol hingga siap hidup di Jepang
                   </div>
                 </div>
               </div>

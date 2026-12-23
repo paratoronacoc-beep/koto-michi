@@ -1,32 +1,32 @@
-# KotoMichi (ことみち) — Japanese Learning Companion
+# KotoMichi (ことみち) — Japanese Learning Ecosystem (V2)
 
-**KotoMichi (ことみち — "Jalan Bahasa")** adalah aplikasi web **local-first Progressive Web App (PWA)** pembelajaran bahasa dan budaya Jepang bagi pemula berbahasa Indonesia.
+**KotoMichi (ことみち — "Jalan Bahasa")** adalah aplikasi web **local-first Progressive Web App (PWA)** untuk mempelajari bahasa dan budaya Jepang secara terstruktur bagi pemula berbahasa Indonesia — dari 0 dasar hingga kosakata A1–A2, percakapan praktis, dan kesiapan hidup/bekerja di Jepang.
 
-Dirancang dengan pendekatan *Japanese editorial workbook* yang bersih, tenang, dan berfokus pada penguasaan jangka panjang tanpa akun wajib dan tanpa gamifikasi hukuman.
+Dirancang dengan identitas visual *Japanese editorial workbook* ("Washi & Sumi Editorial") yang bersih, tenang, responsif di mobile maupun desktop, tanpa akun wajib, tanpa iklan, dan tanpa statistik atau leaderboard palsu.
 
 ---
 
-## Fitur Utama
+## Fitur Utama (V1 + V2)
 
-1. **Kurikulum Terstruktur (*Learning Path*)** — 6 tahap progresif mulai dari Hiragana, Katakana, Kosakata Dasar, Fondasi Tata Bahasa, Percakapan Praktis, hingga Budaya & Kehidupan Kerja Jepang.
-2. **Modul Hiragana Lengkap** — Seluruh 46 karakter dasar (*gojūon*), 25 *dakuten* & *handakuten*, 33 *youon*, aturan bunyi (*sokuon* `っ`, vokal panjang, bunyi mirip), mnemonik Indonesia, contoh kata, audio, serta diagram urutan goresan.
-3. **Modul Katakana Lengkap** — Setara Hiragana (46 dasar, 25 *dakuten/handakuten*, *youon* & kombinasi serapan asing), tanda vokal panjang `ー` (*chōonpu*), *sokuon* `ッ`, perbedaan fungsi Hiragana vs Katakana, trik anti-tertukar `シ/ツ/ソ/ン`, dan studi kata serapan (`コーヒー`, `テレビ`, `コンピューター`, `アイスクリーム`, `スマートフォン`, dll.).
-4. **10 Mode Latihan Pengenalan & Membaca** — Kana→Romaji, Romaji→Kana, Kata Kana→Arti, Mendengarkan, Flashcard FSRS, Campuran Hiragana+Katakana, Tantangan 60 Detik, Review Karakter Sering Salah, Latihan Acak, dan Latihan Membaca Kata, lengkap dengan penjelasan setiap kesalahan.
-5. **Spaced Repetition (FSRS) & Pusat Ulasan Harian** — Menggunakan algoritma modern **FSRS (`ts-fsrs`)** dengan 4 tingkat penguasaan (*Baru → Belajar → Ulasan → Dikuasai*) dan pintasan keyboard (`Spasi`, `1–4`).
-6. **Kana Writing Lab (Fitur Prioritas)** — Kanvas tulis tangan interaktif mendukung **Mouse, Touchscreen, dan Stylus** dengan 3 mode (**Terpandu**, **Latihan**, **Uji Ingatan**), kontrol Undo/Redo/Clear/Try Again/Show Example/Grid, animasi stroke order dari **KanjiVG**, serta evaluasi geometris transparan (urutan, arah, titik awal/akhir, bentuk, dan posisi tengah).
-7. **Kosakata Dasar (15 Kategori, 3 Unit)** — Salam, Perkenalan Diri, Angka, Hari & Tanggal, Waktu, Keluarga, Makanan & Minuman, Sekolah/Universitas, Transportasi, Belanja, Tempat, Kata Kerja, Kata Sifat, Aktivitas Harian, dan Kosakata Tempat Kerja.
-8. **Percakapan, Tata Bahasa & Self Introduction Builder** — 7 salam harian, **Self Introduction Builder** interaktif, 9 dialog situasional nyata, 6 fondasi tata bahasa, latihan susun kalimat/lengkapi/terjemah/listening, serta roleplay skenario (100% offline tanpa AI berbayar).
-9. **Panduan Budaya, Pemilahan Sampah & Budaya Kerja Jepang** — Budaya dasar (*ojigi*, *omiyage*, *genkan*, sumpit, transportasi), sistem pemilahan sampah dengan **penanda perbedaan wilayah** & contoh resmi Yokohama vs Shibuya, budaya kerja & **報連相 (Hō-Ren-Sō)** serta **Shūkatsu/Rirekisho/Shokumukeirekisho** (JASSO 2027), hingga apartemen, konbini, gempa bumi (`110`/`119`), dan onsen/sentō — dilengkapi mini kuis & tautan sumber resmi.
-10. **Local-First PWA, Progres & Keamanan Data** — Penyimpanan lokal via IndexedDB (+ fallback `localStorage`), offline caching melalui Service Worker dengan notifikasi pembaruan cache, serta Export/Import JSON tervalidasi ketat (batas 2 MB & proteksi *prototype pollution*).
+1. **Streak Dashboard & Activity Heatmap (Kalender Lokal)** — Menghitung *current streak*, *longest streak*, progres target fokus harian (default 15 menit, dapat diatur 5/10/15/20/30/45 menit), kalender mingguan Senin–Minggu, *heatmap* aktivitas 12 minggu ala GitHub, serta **11 Achievement Streak & Jam Belajar** yang hanya terbuka dari data terverifikasi. Seluruh tanggal memakai kalender lokal IANA (`Intl.DateTimeFormat`) — tidak memakai tanggal UTC.
+2. **Koto Focus — Study Timer & Study Statistics** — Timer belajar akurat berbasis *timestamp* (kebal *throttling* `setInterval`) dengan 3 mode (**Pomodoro** 15/25/45/60m + kustom, **Stopwatch**, **Open Study**), 8 kategori belajar, jeda otomatis saat tab di *background* (`visibilitychange`), deteksi diam (*idle*) yang wajar, pemulihan sesi setelah refresh, pencegahan sesi duplikat, riwayat sesi transparan (dapat dihapus), dan halaman **Statistik Belajar** (filter Hari Ini / 7 Hari / 30 Hari / Semua Waktu, grafik mingguan SVG aktual, distribusi kategori, dan rekor pribadi).
+3. **Koto Study League (Kompetisi Sehat & Privasi)** — Mode kompetisi **opt-in** berbasis waktu fokus terverifikasi dengan batas wajar **maksimal 180 menit/hari** (waktu aktual tetap ditampilkan terpisah), tampilan Harian/Mingguan/Bulanan/Pribadi/Teman, tanpa mengekspos email/ID, dukungan **Kartu Skor Teman (JSON tervalidasi)** untuk kompetisi antar-teman secara *local-first*, serta **0 data pengguna palsu**. Blueprint aturan keamanan cloud siap pakai tersedia di [`firestore.rules`](./firestore.rules) untuk aktivasi Firebase di masa mendatang.
+4. **Kurikulum Hiragana & Katakana Lengkap + 10 Mode Latihan** — Seluruh 46 karakter dasar (*gojūon*), 25 *dakuten* & *handakuten*, *youon*, *sokuon* (`っ`/`ッ`), *chōon* (`ー`), aturan bunyi, kata serapan modern (`コーヒー`, `テレビ`, `コンピューター`, `アイスクリーム`, `スマートフォン`), serta 10 mode latihan pengenalan + ulasan FSRS.
+5. **Kana Writing Lab (KanjiVG CC BY-SA 3.0)** — Kanvas tulis tangan interaktif (**Mouse, Touchscreen, Stylus**) dengan animasi urutan goresan terverifikasi (161 karakter KanjiVG), 3 mode (**Terpandu**, **Latihan**, **Uji Ingatan**), Undo/Redo/Clear/Show Example, dan evaluasi geometris goresan yang jujur.
+6. **Spaced Repetition (FSRS) & Pusat Ulasan Harian** — Penjadwalan modern berbasis `ts-fsrs` (4 status: *Baru → Belajar → Ulasan → Dikuasai*) untuk Hiragana, Katakana, sekaligus seluruh 260 kosakata.
+7. **Kosakata Dasar (260 Kata · 26 Kategori · 10 Unit A1–A2)** — Terkurasi dengan kanji, kana, toggle romaji, arti bahasa Indonesia, tingkat kesopanan, catatan pemakaian, contoh kalimat + audio, target kosakata harian, **Favorit (★)**, **Kata Sulit otomatis**, dan studio latihan **7 mode** (Flashcard SRS, JP→ID, ID→JP, Baca Kana, Dengar, Lengkapi Kalimat, Tantangan Acak).
+8. **Percakapan (15 Dialog + 4 Roleplay) & Tata Bahasa Fondasi (14 Topik)** — 7 salam harian, **Self Introduction Builder**, 15 dialog situasional nyata (perkenalan, asal & hobi, restoran, konbini, arah, beli tiket, naik kereta, harga, waktu, minta bantuan, kampus, kantor, keterlambatan, permintaan maaf), 12 latihan interaktif, 4 roleplay multi-langkah, serta 14 topik tata bahasa pemula (`A は B です`, `はじめまして`, `です/ではありません`, `は/も/の/か/を/に/で`, `これ/それ/あれ`, kata kerja `ます`, kata sifat `い/な`, `〜ください`, angka & *counters*).
+9. **Japanese Culture Academy (26 Materi Bersumber Resmi + 7 Simulasi Interaktif)** — Mencakup 6 kategori (**Kehidupan Harian**, **Etika Sosial**, **Pemilahan Sampah** dengan penanda perbedaan wilayah Yokohama/Shibuya, **Transportasi Kereta & Shinkansen**, **Kesiapsiagaan Gempa & Tsunami** JMA/Tokyo Bousai, dan **Budaya & Hukum Kerja Jepang** Hō-Ren-Sō/Shūkatsu/MHLW) plus 7 simulasi pengambilan keputusan interaktif.
+10. **Migrasi Data Aman (v1 → v2), Export/Import & Offline PWA** — Migrasi otomatis non-destruktif dari v1 ke v2 dengan cadangan `kotomichi_backup_v1`, kompatibilitas impor file v1 & v2, validasi keamanan ketat (batas 2 MB & proteksi *prototype pollution*), serta Service Worker offline caching.
 
 ---
 
 ## Teknologi
 
 - **Framework:** React 19 + TypeScript 6 + Vite 8
-- **Routing:** `react-router-dom` (`HashRouter` agar stabil di static hosting & mode offline)
+- **Routing:** `react-router-dom` (`HashRouter` untuk kompatibilitas static hosting & offline PWA)
 - **Spaced Repetition:** `ts-fsrs` (MIT)
-- **Styling:** Modular Vanilla CSS Design System ("Washi & Sumi Editorial") dengan mode Terang & Gelap
+- **Styling:** Modular Vanilla CSS Design System ("Washi & Sumi Editorial") mode Terang & Gelap
 - **Ikon:** `lucide-react`
 - **Audio:** Web Speech API (`ja-JP`) dengan kontrol Play/Pause/Replay/Speed + fallback offline Web Audio chimes
 - **PWA:** `vite-plugin-pwa` (Workbox)
@@ -38,24 +38,36 @@ Dirancang dengan pendekatan *Japanese editorial workbook* yang bersih, tenang, d
 
 ```text
 koto-michi/
-├── RESEARCH_NOTES.md       # Hasil riset 8 repo GitHub, lisensi, UI/UX, & sumber resmi
-├── ARCHITECTURE.md         # Arsitektur produk, model data, keamanan & design system
-├── public/                 # Favicon & ikon PWA SVG
+├── README.md                 # Ringkasan produk, fitur, setup, dan atribusi
+├── ARCHITECTURE.md           # Arsitektur V2, skema data v2, migrasi, timer, league & design system
+├── RESEARCH_NOTES.md         # Riset 8 repo GitHub, lisensi, UI/UX, & sumber resmi (V1 + V2)
+├── DEPLOYMENT.md             # Evaluasi platform, panduan GitHub Pages & kesiapan Firebase
+├── CHANGELOG.md              # Catatan perubahan V1.0.0 -> V2.0.0 & laporan QA
+├── firestore.rules           # Blueprint Security Rules Cloud Firestore untuk Study League cloud opt-in
+├── public/                   # Favicon & ikon PWA SVG
 ├── src/
-│   ├── components/         # Layout, AudioButton, StrokeOrderPlayer, KanaQuizStudio, KanaModuleView, PwaUpdatePrompt
-│   ├── context/            # AppContext (state global, IndexedDB sync, FSRS, audio)
-│   ├── data/               # hiragana.ts, katakana.ts, strokeOrder.json (KanjiVG), vocabulary.ts, grammar.ts, conversation.ts, culture.ts, curriculum.ts
-│   ├── pages/              # 11 halaman aplikasi (Beranda s.d. Pengaturan)
-│   ├── services/           # srs.ts, storage.ts, writingEvaluator.ts, speech.ts, dataTransfer.ts
-│   ├── styles/             # tokens.css, base.css, layout.css, components.css
-│   ├── test/               # Suite pengujian otomatis integritas Kana, FSRS, evaluator, & keamanan
-│   └── types/              # Definisi tipe TypeScript domain
-└── .github/workflows/      # Otomasi build & deployment GitHub Pages
+│   ├── components/           # Layout, ActivityHeatmap, AudioButton, StrokeOrderPlayer, KanaQuizStudio, KanaModuleView, PwaUpdatePrompt
+│   ├── context/              # AppContext (state global v2, IndexedDB + migrasi, FSRS, streak, timer, league)
+│   ├── data/
+│   │   ├── vocab/            # categories.ts (26 kategori / 10 unit), part1.ts, part2.ts, part3.ts (260 kata)
+│   │   ├── culture/          # refs.ts, dailyAndSocial.ts, wasteAndTransport.ts, disasterAndWorkplace.ts (26 artikel), simulations.ts (7 simulasi)
+│   │   ├── hiragana.ts       # 46 dasar, 25 dakuten/handakuten, 33 youon, aturan bunyi
+│   │   ├── katakana.ts       # 46 dasar, 25 dakuten/handakuten, youon/serapan, chōon, perbandingan
+│   │   ├── strokeOrder.json  # 161 karakter SVG stroke paths KanjiVG (CC BY-SA 3.0)
+│   │   ├── conversation.ts   # 7 salam, Builder options, 15 dialog, 12 latihan, 4 roleplay
+│   │   ├── grammar.ts        # 14 fondasi tata bahasa pemula
+│   │   └── curriculum.ts     # Jalur belajar 6 tahap & milestone penguasaan
+│   ├── pages/                # 13 halaman aplikasi (Beranda, Jalur, Koto Focus, Study League, Hiragana, Katakana, Writing Lab, Kosakata, Percakapan, Culture Academy, Ulasan, Progres, Pengaturan)
+│   ├── services/             # dateUtils.ts, migration.ts, streak.ts, timer.ts, league.ts, srs.ts, storage.ts, writingEvaluator.ts, speech.ts, dataTransfer.ts
+│   ├── styles/               # tokens.css, base.css, layout.css, components.css
+│   ├── test/                 # dataIntegrity.test.ts, services.test.ts, v2Features.test.ts, appRender.test.tsx
+│   └── types/                # Definisi tipe TypeScript domain V2
+└── .github/workflows/        # CI/CD build, test, & deploy GitHub Pages
 ```
 
 ---
 
-## Cara Menjalankan Secara Lokal
+## Cara Menjalankan & Menguji Secara Lokal
 
 Prasyarat: Node.js 20+ dan npm.
 
@@ -65,40 +77,35 @@ npm install
 
 # 2. Jalankan server pengembangan lokal
 npm run dev
-```
 
-## Pengujian, Validasi & Production Build
-
-```bash
-# Type checking TypeScript
-npm run typecheck
-
-# Jalankan seluruh automated tests (audit 46 Hiragana, 46 Katakana, KanjiVG, FSRS, Writing Evaluator, Security)
+# 3. Jalankan pengujian lengkap (28 tes unit & integritas + typecheck + lint + build)
 npm run test
-
-# Linting
+npm run typecheck
 npm run lint
-
-# Build production (termasuk Service Worker & Manifest PWA)
 npm run build
-
-# Pratinjau hasil build production secara lokal
 npm run preview
 ```
 
 ---
 
-## Deployment (GitHub Pages / Static Hosting)
+## Deployment
 
-Aplikasi dibangun sebagai bundel statis dengan `base: './'` dan `HashRouter`, sehingga dapat di-deploy langsung ke **GitHub Pages**, **Firebase Hosting**, **Cloudflare Pages**, atau **Vercel** tanpa server backend.
-
-Workflow otomatis GitHub Pages tersedia pada `.github/workflows/deploy-pages.yml` yang menjalankan `npm ci`, `npm run typecheck`, `npm run test`, `npm run build`, lalu memublikasikan folder `dist/` ke GitHub Pages.
+Aplikasi dibangun sebagai bundel statis dengan `base: './'` dan `HashRouter`. Workflow otomatis `.github/workflows/deploy-pages.yml` memublikasikan rilis terverifikasi ke **GitHub Pages** (`https://paratoronacoc-beep.github.io/koto-michi/`). Lihat [`DEPLOYMENT.md`](./DEPLOYMENT.md) untuk detail deployment serta panduan aktivasi opsional Firebase Hosting & Firestore Security Rules.
 
 ---
 
 ## Sumber Data & Atribusi Lisensi
 
-- **Data Urutan Goresan (*Stroke Order*):** Diambil dari [KanjiVG](https://kanjivg.tagaini.net) (`KanjiVG/kanjivg`, Copyright © 2009–2026 Ulrich Apel & kontributor KanjiVG) di bawah lisensi **Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)**. File turunan `src/data/strokeOrder.json` juga tersedia di bawah lisensi CC BY-SA 3.0.
-- **Algoritma Spaced Repetition:** [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) (Lisensi MIT).
+- **Data Urutan Goresan (*Stroke Order*):** [KanjiVG](https://kanjivg.tagaini.net) (`KanjiVG/kanjivg`, Copyright © 2009–2026 Ulrich Apel & kontributor) — Lisensi **Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)**. File turunan `src/data/strokeOrder.json` didistribusikan dengan lisensi CC BY-SA 3.0 yang sama.
+- **Spaced Repetition:** [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) (Lisensi MIT).
 - **Font:** Plus Jakarta Sans, Noto Sans JP, Klee One, dan JetBrains Mono melalui Google Fonts (SIL Open Font License 1.1).
-- **Sumber Edukasi & Budaya Jepang:** The Japan Foundation (IRODORI), NHK WORLD-JAPAN (Easy Japanese), JNTO, JASSO (*Job Hunting Guide for International Students 2027*), MOFA, Tokyo Metropolitan Government (*Tokyo Bousai*), City of Yokohama, dan Shibuya City.
+- **Sumber Primer Bahasa, Budaya, Keselamatan & Hukum Kerja Jepang (diverifikasi 23 Desember 2026):**
+  - The Japan Foundation — *IRODORI: Japanese for Life in Japan*
+  - NHK WORLD-JAPAN — *Easy Japanese*
+  - Japan National Tourism Organization (JNTO) — *Customs & Etiquette*, *Food Etiquette*, *Train & Bus*, *JR Rail Pass*, *Konbini Guide*, *Emergencies*, *Safety Tips*
+  - Japan Meteorological Agency (JMA) — *Earthquake Early Warning & Tsunami Warnings/Advisories*
+  - Tokyo Metropolitan Government — *Disaster Preparedness Tokyo (Tokyo Bousai)*
+  - Ministry of Foreign Affairs of Japan (MOFA) — *A Guide to Living in Japan*
+  - Japan Student Services Organization (JASSO) — *Job Hunting Guide for International Students 2027*
+  - Ministry of Health, Labour and Welfare (MHLW) — *Information on Labor Standards for Foreign Workers* & *Basic Knowledge of Labor Laws in Japan*
+  - City of Yokohama & Shibuya City Office — *Garbage Sorting and Disposal Guides* (dicantumkan eksplisit sebagai contoh per wilayah)

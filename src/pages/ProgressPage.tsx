@@ -1,20 +1,78 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, CheckCircle2, PenTool, RotateCcw } from 'lucide-react';
+import { Award, CheckCircle2, Flame, PenTool, RotateCcw, Timer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ALL_HIRAGANA, HIRAGANA_BASIC } from '../data/hiragana';
 import { ALL_KATAKANA, KATAKANA_BASIC } from '../data/katakana';
 import { VOCABULARY_ITEMS } from '../data/vocabulary';
 import { LEARNING_MILESTONES } from '../data/curriculum';
 import { getTroubleCards } from '../services/srs';
-import { getTodayKey } from '../services/storage';
+import { computeStudyStatistics, type StatsRangeFilter } from '../services/timer';
+import { buildActivityHeatmap } from '../services/streak';
+import {
+  formatDurationId,
+  getLastNDaysKeys,
+  getLocalDateKey,
+  getWeekdayShortId,
+} from '../services/dateUtils';
+import { ActivityHeatmap } from '../components/ActivityHeatmap';
 
 export const ProgressPage: React.FC = () => {
-  const { state, setLastVisited } = useApp();
+  const { state, streakSummary, streakAchievements, setLastVisited } = useApp();
+  const [range, setRange] = useState<StatsRangeFilter>('7d');
 
   useEffect(() => {
-    setLastVisited('/progres', 'Progres & Analitik');
+    setLastVisited('/progres', 'Progres & Statistik Belajar');
   }, [setLastVisited]);
+
+  const studyStats = useMemo(
+    () => computeStudyStatistics(state.studySessions, range, state.settings.timeZone),
+    [state.studySessions, range, state.settings.timeZone],
+  );
+
+  const heatmapDays = useMemo(
+    () =>
+      buildActivityHeatmap(
+        state.studySessions,
+        state.activityLog,
+        state.settings.dailyFocusMinutesGoal,
+        state.settings.timeZone,
+        84,
+      ),
+    [
+      state.studySessions,
+      state.activityLog,
+      state.settings.dailyFocusMinutesGoal,
+      state.settings.timeZone,
+    ],
+  );
+
+  // Weekly 7-day bar chart data (actual recorded focused minutes)
+  const weeklyBarData = useMemo(() => {
+    const todayKey = getLocalDateKey(new Date(), state.settings.timeZone);
+    const keys = getLastNDaysKeys(todayKey, 7);
+    const dayMap = new Map<string, number>();
+    for (const d of heatmapDays) {
+      dayMap.set(d.dateKey, d.focusedMinutes);
+    }
+    const items = keys.map((k) => ({
+      dateKey: k,
+      label: getWeekdayShortId(k),
+      minutes: dayMap.get(k) ?? 0,
+    }));
+    const maxMin = Math.max(state.settings.dailyFocusMinutesGoal, ...items.map((x) => x.minutes), 15);
+    return { items, maxMin };
+  }, [heatmapDays, state.settings.timeZone, state.settings.dailyFocusMinutesGoal]);
+
+  const bestDayRecord = useMemo(() => {
+    let best = { dateKey: '', minutes: 0 };
+    for (const d of heatmapDays) {
+      if (d.focusedMinutes > best.minutes) {
+        best = { dateKey: d.dateKey, minutes: d.focusedMinutes };
+      }
+    }
+    return best;
+  }, [heatmapDays]);
 
   const analytics = useMemo(() => {
     const hStarted = HIRAGANA_BASIC.filter((k) => Boolean(state.srsCards[k.id])).length;
@@ -89,52 +147,245 @@ export const ProgressPage: React.FC = () => {
   }, [state.srsCards]);
 
   const last14Days = useMemo(() => {
-    const rows: {
-      date: string;
-      reviews: number;
-      quiz: number;
-      written: number;
-      xp: number;
-    }[] = [];
-    const now = new Date();
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(now);
-      d.setDate(now.getDate() - i);
-      const key = getTodayKey(d);
-      const entry = state.activityLog[key];
-      if (entry) {
-        rows.push({
-          date: key,
-          reviews: entry.reviewsCompleted,
-          quiz: entry.quizAnswered,
-          written: entry.charactersWritten,
-          xp: entry.xpEarned,
-        });
-      }
+    const todayKey = getLocalDateKey(new Date(), state.settings.timeZone);
+    const keys = getLastNDaysKeys(todayKey, 14).reverse();
+    const daySecondsMap = new Map<string, number>();
+    for (const s of state.studySessions) {
+      daySecondsMap.set(s.dateKey, (daySecondsMap.get(s.dateKey) ?? 0) + s.focusedSeconds);
     }
-    return rows;
-  }, [state.activityLog]);
+
+    return keys
+      .map((key) => {
+        const entry = state.activityLog[key];
+        const focusedSec = (daySecondsMap.get(key) ?? 0) + (entry?.focusedSeconds ?? 0);
+        if (!entry && focusedSec === 0) return null;
+        return {
+          date: key,
+          focusedSec,
+          reviews: entry?.reviewsCompleted ?? 0,
+          quiz: entry?.quizAnswered ?? 0,
+          written: entry?.charactersWritten ?? 0,
+          xp: entry?.xpEarned ?? 0,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  }, [state.activityLog, state.studySessions, state.settings.timeZone]);
+
+  const unlockedStreakCount = streakAchievements.filter((a) => a.unlocked).length;
 
   return (
     <div className="stack-lg">
       <header className="page-header">
         <div>
-          <div className="page-kicker">Analitik Kemampuan Nyata · Tanpa Statistik Semu</div>
-          <h1>Progres &amp; Analitik Belajar</h1>
+          <div className="page-kicker">
+            Statistik Fokus Aktual · Kalender Lokal ({state.settings.timeZone})
+          </div>
+          <h1>Progres &amp; Statistik Belajar</h1>
           <p className="page-lead">
-            Pantau penguasaan karakter Hiragana &amp; Katakana, akurasi latihan, rata-rata skor menulis, daftar item rawan keliru, pencapaian belajar, dan riwayat aktivitas Anda.
+            Seluruh grafik, durasi fokus per kategori, streak, dan pencapaian dihitung langsung dari data belajar aktual Anda — tanpa angka contoh atau statistik palsu.
           </p>
         </div>
 
         <div className="row-wrap">
-          <Link to="/ulasan" className="btn btn-primary btn-sm">
+          <Link to="/fokus" className="btn btn-primary btn-sm">
+            <Timer size={15} aria-hidden="true" />
+            <span>Mulai Sesi Fokus</span>
+          </Link>
+          <Link to="/ulasan" className="btn btn-secondary btn-sm">
             <RotateCcw size={15} aria-hidden="true" />
-            <span>Buka Pusat Ulasan</span>
+            <span>Pusat Ulasan</span>
           </Link>
         </div>
       </header>
 
-      {/* Core Metric Strip */}
+      {/* ================================================================= */}
+      {/* STUDY STATISTICS WITH RANGE FILTER                                */}
+      {/* ================================================================= */}
+      <section className="surface stack-md" aria-labelledby="study-stats-heading">
+        <div className="row-between" style={{ flexWrap: 'wrap' }}>
+          <div>
+            <h2 id="study-stats-heading">Statistik Waktu Belajar (Koto Focus)</h2>
+            <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+              Filter rentang waktu untuk melihat rincian sesi, rata-rata harian, dan pembagian kategori.
+            </p>
+          </div>
+          <div className="segmented" role="tablist" aria-label="Filter rentang waktu statistik">
+            {([
+              { id: 'today', label: 'Hari Ini' },
+              { id: '7d', label: '7 Hari' },
+              { id: '30d', label: '30 Hari' },
+              { id: 'all', label: 'Semua Waktu' },
+            ] as const).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                role="tab"
+                aria-selected={range === f.id}
+                className={`segmented-btn${range === f.id ? ' active' : ''}`}
+                onClick={() => setRange(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="metric-strip">
+          <div className="metric-cell">
+            <span className="metric-label">Total ({range === 'today' ? 'Hari Ini' : range === '7d' ? '7 Hari' : range === '30d' ? '30 Hari' : 'Semua'})</span>
+            <span className="metric-value" style={{ color: 'var(--accent-indigo)' }}>
+              {formatDurationId(studyStats.totalSeconds)}
+            </span>
+            <span className="metric-note">
+              Rata-rata harian: {formatDurationId(studyStats.dailyAverageSeconds)}
+            </span>
+          </div>
+          <div className="metric-cell">
+            <span className="metric-label">Hari Ini / Minggu / Bulan</span>
+            <span className="metric-value">{formatDurationId(studyStats.todaySeconds)}</span>
+            <span className="metric-note">
+              7h: {formatDurationId(studyStats.thisWeekSeconds)} · Bulan: {formatDurationId(studyStats.thisMonthSeconds)}
+            </span>
+          </div>
+          <div className="metric-cell">
+            <span className="metric-label">Sesi Terlama</span>
+            <span className="metric-value">{formatDurationId(studyStats.longestSessionSeconds)}</span>
+            <span className="metric-note">
+              {studyStats.completedSessionsCount} sesi selesai ({studyStats.filteredSessions.length} total)
+            </span>
+          </div>
+          <div className="metric-cell">
+            <span className="metric-label">Rekor Pribadi</span>
+            <span className="metric-value" style={{ color: 'var(--accent-vermilion)' }}>
+              {streakSummary.longestStreak} hari
+            </span>
+            <span className="metric-note">
+              Hari terbaik: {bestDayRecord.minutes > 0 ? `${bestDayRecord.minutes}m` : 'Belum ada'}
+            </span>
+          </div>
+        </div>
+
+        {/* Two-column: Weekly SVG Chart + Category Breakdown */}
+        <div className="two-col-grid">
+          <div className="surface-subtle stack-sm">
+            <div className="row-between">
+              <h3 style={{ fontSize: '0.94rem' }}>Grafik Fokus 7 Hari Terakhir</h3>
+              <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                Target: {state.settings.dailyFocusMinutesGoal}m/hari
+              </span>
+            </div>
+            <svg
+              viewBox="0 0 350 150"
+              role="img"
+              aria-label="Grafik batang waktu fokus 7 hari terakhir"
+              style={{ width: '100%', height: 150, display: 'block' }}
+            >
+              {/* Target dashed line */}
+              {(() => {
+                const targetY =
+                  120 -
+                  Math.min(1, state.settings.dailyFocusMinutesGoal / weeklyBarData.maxMin) * 95;
+                return (
+                  <line
+                    x1="10"
+                    y1={targetY}
+                    x2="340"
+                    y2={targetY}
+                    stroke="var(--accent-matcha)"
+                    strokeWidth="1"
+                    strokeDasharray="4 4"
+                    opacity="0.7"
+                  />
+                );
+              })()}
+              {weeklyBarData.items.map((item, idx) => {
+                const barW = 28;
+                const gap = 18;
+                const x = 18 + idx * (barW + gap);
+                const h = Math.max(
+                  item.minutes > 0 ? 6 : 2,
+                  Math.round((item.minutes / weeklyBarData.maxMin) * 95),
+                );
+                const y = 120 - h;
+                const metTarget = item.minutes >= state.settings.dailyFocusMinutesGoal;
+                return (
+                  <g key={item.dateKey}>
+                    <rect
+                      x={x}
+                      y={y}
+                      width={barW}
+                      height={h}
+                      rx="4"
+                      fill={
+                        metTarget
+                          ? 'var(--accent-matcha)'
+                          : item.minutes > 0
+                            ? 'var(--accent-indigo)'
+                            : 'var(--border-strong)'
+                      }
+                    />
+                    <text
+                      x={x + barW / 2}
+                      y={y - 5}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fill="var(--ink-secondary)"
+                      fontFamily="var(--font-mono)"
+                    >
+                      {item.minutes > 0 ? `${item.minutes}m` : ''}
+                    </text>
+                    <text
+                      x={x + barW / 2}
+                      y="138"
+                      textAnchor="middle"
+                      fontSize="11"
+                      fill="var(--ink-muted)"
+                    >
+                      {item.label}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="surface-subtle stack-sm">
+            <h3 style={{ fontSize: '0.94rem' }}>Waktu Belajar per Kategori</h3>
+            {studyStats.totalSeconds === 0 ? (
+              <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', padding: '16px 0' }}>
+                Belum ada sesi Koto Focus pada rentang waktu ini. Mulai timer di halaman Koto Focus untuk mencatat distribusi kategori belajar Anda.
+              </p>
+            ) : (
+              <div className="stack-sm">
+                {studyStats.byCategory
+                  .filter((c) => c.seconds > 0)
+                  .map((c) => (
+                    <div key={c.category} className="stack-sm" style={{ gap: 4 }}>
+                      <div className="row-between" style={{ fontSize: '0.82rem' }}>
+                        <span style={{ fontWeight: 600 }}>{c.label}</span>
+                        <span className="mono" style={{ color: 'var(--ink-secondary)' }}>
+                          {formatDurationId(c.seconds)} ({c.pct}%)
+                        </span>
+                      </div>
+                      <div className="progress-track">
+                        <div className="progress-fill indigo" style={{ width: `${c.pct}%` }} />
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Full 12-week Heatmap */}
+        <ActivityHeatmap
+          days={heatmapDays}
+          targetMinutes={state.settings.dailyFocusMinutesGoal}
+          title="Heatmap Aktivitas Belajar (12 Minggu / Bulanan)"
+        />
+      </section>
+
+      {/* Core Mastery Metric Strip (V1 preserved) */}
       <section className="metric-strip" aria-label="Ringkasan statistik penguasaan">
         <div className="metric-cell">
           <span className="metric-label">Akurasi Kuis</span>
@@ -188,7 +439,7 @@ export const ProgressPage: React.FC = () => {
 
             {troubleItems.length === 0 ? (
               <p className="surface-subtle" style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                Belum ada catatan item bermasalah. Mulai kuis Hiragana, Katakana, atau Ulasan Harian agar sistem dapat mendeteksi karakter yang perlu perhatian ekstra.
+                Belum ada catatan item bermasalah. Mulai kuis Hiragana, Katakana, Kosakata, atau Ulasan Harian agar sistem dapat mendeteksi item yang perlu perhatian ekstra.
               </p>
             ) : (
               <div className="two-col-grid">
@@ -245,7 +496,14 @@ export const ProgressPage: React.FC = () => {
                         {ws.char}
                       </span>
                       <div style={{ textAlign: 'right' }}>
-                        <div className="mono" style={{ fontWeight: 700, fontSize: '0.9rem', color: ws.bestScore >= 75 ? 'var(--accent-matcha)' : 'var(--accent-amber)' }}>
+                        <div
+                          className="mono"
+                          style={{
+                            fontWeight: 700,
+                            fontSize: '0.9rem',
+                            color: ws.bestScore >= 75 ? 'var(--accent-matcha)' : 'var(--accent-amber)',
+                          }}
+                        >
                           Terbaik {ws.bestScore}%
                         </div>
                         <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
@@ -258,12 +516,12 @@ export const ProgressPage: React.FC = () => {
             )}
           </section>
 
-          {/* Activity History */}
+          {/* Activity History (Local Calendar Dates) */}
           <section className="surface stack-md" aria-labelledby="history-heading">
             <h2 id="history-heading">Riwayat Aktivitas (14 Hari Terakhir)</h2>
             {last14Days.length === 0 ? (
               <p className="surface-subtle" style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                Belum ada aktivitas tercatat. Setiap latihan akan tersimpan lokal di browser Anda.
+                Belum ada aktivitas tercatat. Setiap latihan dan sesi timer akan tersimpan lokal di perangkat Anda.
               </p>
             ) : (
               <div style={{ overflowX: 'auto' }}>
@@ -271,9 +529,10 @@ export const ProgressPage: React.FC = () => {
                   <thead>
                     <tr style={{ borderBottom: '1px solid var(--border-strong)', textAlign: 'left', color: 'var(--ink-muted)' }}>
                       <th style={{ padding: '8px 6px' }}>Tanggal</th>
-                      <th style={{ padding: '8px 6px' }}>Ulasan SRS</th>
-                      <th style={{ padding: '8px 6px' }}>Soal Kuis</th>
-                      <th style={{ padding: '8px 6px' }}>Tulis Kana</th>
+                      <th style={{ padding: '8px 6px' }}>Fokus</th>
+                      <th style={{ padding: '8px 6px' }}>Ulasan</th>
+                      <th style={{ padding: '8px 6px' }}>Kuis</th>
+                      <th style={{ padding: '8px 6px' }}>Tulis</th>
                       <th style={{ padding: '8px 6px' }}>XP</th>
                     </tr>
                   </thead>
@@ -281,6 +540,7 @@ export const ProgressPage: React.FC = () => {
                     {last14Days.map((row) => (
                       <tr key={row.date} style={{ borderBottom: '1px solid var(--border-hairline)' }}>
                         <td className="mono" style={{ padding: '8px 6px' }}>{row.date}</td>
+                        <td className="mono" style={{ padding: '8px 6px' }}>{formatDurationId(row.focusedSec)}</td>
                         <td className="mono" style={{ padding: '8px 6px' }}>{row.reviews}</td>
                         <td className="mono" style={{ padding: '8px 6px' }}>{row.quiz}</td>
                         <td className="mono" style={{ padding: '8px 6px' }}>{row.written}</td>
@@ -296,47 +556,89 @@ export const ProgressPage: React.FC = () => {
           </section>
         </div>
 
-        {/* Right Rail: Milestones */}
-        <aside className="surface stack-md">
-          <div className="row-between">
-            <h3>Pencapaian Belajar (Milestones)</h3>
-            <Award size={18} color="var(--accent-indigo)" aria-hidden="true" />
-          </div>
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-            Pencapaian diberikan berdasarkan kemampuan nyata yang sudah Anda latih — tanpa mekanisme hukuman.
-          </p>
-
-          <div className="stack-sm">
-            {LEARNING_MILESTONES.map((ms) => {
-              const unlocked = ms.check({
-                hiraganaStarted: analytics.hStarted,
-                hiraganaMastered: analytics.hMastered,
-                katakanaStarted: analytics.kStarted,
-                katakanaMastered: analytics.kMastered,
-                writtenUnique: analytics.writtenUnique,
-                vocabStudied: analytics.vocabStudied,
-                cultureQuizzesPassed: analytics.cultureQuizzesPassed,
-                totalReviews: analytics.totalReviews + analytics.totalQuizAnswered,
-              });
-              return (
+        {/* Right Rail: 11 Streak & Study Hour Achievements + Learning Milestones */}
+        <aside className="stack-md">
+          <section className="surface stack-md" aria-labelledby="streak-ach-heading">
+            <div className="row-between">
+              <h3 id="streak-ach-heading">Pencapaian Streak &amp; Jam Belajar</h3>
+              <span className="tag tag-vermilion">
+                <Flame size={12} style={{ marginRight: 3, verticalAlign: -1 }} aria-hidden="true" />
+                {unlockedStreakCount}/{streakAchievements.length}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
+              Diperoleh otomatis hanya dari data belajar &amp; sesi terverifikasi yang valid.
+            </p>
+            <div className="stack-sm">
+              {streakAchievements.map((ach) => (
                 <div
-                  key={ms.id}
+                  key={ach.id}
                   className="surface-subtle row-between"
                   style={{
-                    background: unlocked ? 'var(--accent-matcha-soft)' : 'var(--bg-subtle)',
-                    borderColor: unlocked ? 'var(--accent-matcha-border)' : 'var(--border-hairline)',
-                    opacity: unlocked ? 1 : 0.72,
+                    background: ach.unlocked ? 'var(--accent-matcha-soft)' : 'var(--bg-subtle)',
+                    borderColor: ach.unlocked ? 'var(--accent-matcha-border)' : 'var(--border-hairline)',
+                    opacity: ach.unlocked ? 1 : 0.72,
                   }}
                 >
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{ms.title}</div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>{ms.description}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>{ach.title}</div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>
+                      {ach.description}
+                    </div>
                   </div>
-                  {unlocked && <CheckCircle2 size={18} color="var(--accent-matcha)" style={{ flexShrink: 0 }} aria-hidden="true" />}
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    {ach.unlocked ? (
+                      <CheckCircle2 size={18} color="var(--accent-matcha)" aria-hidden="true" />
+                    ) : (
+                      <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                        {ach.progressLabel}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="surface stack-md" aria-labelledby="milestones-heading">
+            <div className="row-between">
+              <h3 id="milestones-heading">Milestone Penguasaan Materi</h3>
+              <Award size={18} color="var(--accent-indigo)" aria-hidden="true" />
+            </div>
+            <div className="stack-sm">
+              {LEARNING_MILESTONES.map((ms) => {
+                const unlocked = ms.check({
+                  hiraganaStarted: analytics.hStarted,
+                  hiraganaMastered: analytics.hMastered,
+                  katakanaStarted: analytics.kStarted,
+                  katakanaMastered: analytics.kMastered,
+                  writtenUnique: analytics.writtenUnique,
+                  vocabStudied: analytics.vocabStudied,
+                  cultureQuizzesPassed: analytics.cultureQuizzesPassed,
+                  totalReviews: analytics.totalReviews + analytics.totalQuizAnswered,
+                });
+                return (
+                  <div
+                    key={ms.id}
+                    className="surface-subtle row-between"
+                    style={{
+                      background: unlocked ? 'var(--accent-matcha-soft)' : 'var(--bg-subtle)',
+                      borderColor: unlocked ? 'var(--accent-matcha-border)' : 'var(--border-hairline)',
+                      opacity: unlocked ? 1 : 0.72,
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>{ms.title}</div>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>{ms.description}</div>
+                    </div>
+                    {unlocked && (
+                      <CheckCircle2 size={18} color="var(--accent-matcha)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </aside>
       </div>
     </div>

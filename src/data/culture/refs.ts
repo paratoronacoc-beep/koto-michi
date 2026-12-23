@@ -1,0 +1,120 @@
+import type { CultureReference } from '../../types';
+
+export const REFS = {
+  jntoCustoms: {
+    title: 'Japanese Customs and Etiquette (Responsible Travel Guide)',
+    organization: 'Japan National Tourism Organization (JNTO)',
+    url: 'https://www.japan.travel/en/responsible-travel-guide/japanese-customs-and-etiquette/',
+    accessedAt: '23 Desember 2026',
+  },
+  jntoManners: {
+    title: 'Understanding and Mastering Japanese Manners and Etiquette',
+    organization: 'Japan National Tourism Organization (JNTO)',
+    url: 'https://www.japan.travel/en/guide/understanding-and-mastering-japanese-manners-and-etiquette/',
+    accessedAt: '23 Desember 2026',
+  },
+  jntoFood: {
+    title: 'Japanese Food Etiquette',
+    organization: 'Japan National Tourism Organization (JNTO)',
+    url: 'https://www.japan.travel/en/guide/japanese-food-etiquette/',
+    accessedAt: '23 Desember 2026',
+  },
+  jntoTrainBus: {
+    title: 'How to Travel by Train and Bus in Japan',
+    organization: 'Japan National Tourism Organization (JNTO)',
+    url: 'https://www.japan.travel/en/guide/how-to-travel-by-train-and-bus-in-japan/',
+    accessedAt: '23 Desember 2026',
+  },
+  jntoJrPass: {
+    title: 'Japan Rail Pass & Shinkansen Guide',
+    organization: 'Japan National Tourism Organization (JNTO)',
+    url: 'https://www.japan.travel/en/guide/jr-rail-pass/',
+    accessedAt: '23 Desember 2026',
+  },
+  jntoKonbini: {
+    title: 'Conbini: A One-Stop Shop for Food and Amenities',
+    organization: 'Japan National Tourism Organization (JNTO)',
+    url: 'https://www.japan.travel/en/my/muslim-guide/travel-ideas/conbini-a-one-stop-shop-for-food-and-amenities/',
+    accessedAt: '23 Desember 2026',
+  },
+  jntoFaq: {
+    title: 'Japan Travel FAQ (Onsen, Tips & Etiquette)',
+    organization: 'Japan National Tourism Organization (JNTO)',
+    url: 'https://www.japan.travel/en/faq/',
+    accessedAt: '23 Desember 2026',
+  },
+  jntoEmergencies: {
+    title: 'Emergencies & Essential Contacts in Japan',
+    organization: 'Japan National Tourism Organization (JNTO)',
+    url: 'https://www.japan.travel/en/plan/emergencies/',
+    accessedAt: '23 Desember 2026',
+  },
+  safetyTips: {
+    title: 'Safety Tips — Official Disaster Information App for Visitors',
+    organization: 'Japan Tourism Agency / JNTO',
+    url: 'https://www.jnto.go.jp/safety-tips/eng/index.html',
+    accessedAt: '23 Desember 2026',
+  },
+  yokohamaWaste: {
+    title: 'Garbage Sorting and Disposal Guide',
+    organization: 'City of Yokohama (Pemerintah Kota Yokohama)',
+    url: 'https://www.city.yokohama.lg.jp/lang/residents/en/garbage/sortinganddisposal.html',
+    accessedAt: '23 Desember 2026',
+    scopeNote: 'Contoh aturan resmi khusus Kota Yokohama; aturan kota lain dapat berbeda.',
+  },
+  shibuyaWaste: {
+    title: 'Garbage and Recycling Rules in Shibuya City',
+    organization: 'Shibuya City Office (Pemerintah Distrik Shibuya, Tokyo)',
+    url: 'https://www.city.shibuya.tokyo.jp/contents/living-in-shibuya/en/daily/garbage.html',
+    accessedAt: '23 Desember 2026',
+    scopeNote: 'Contoh aturan resmi khusus Distrik Shibuya, Tokyo.',
+  },
+  mofaLiving: {
+    title: 'A Guide to Living in Japan',
+    organization: 'Ministry of Foreign Affairs of Japan (MOFA)',
+    url: 'https://www.mofa.go.jp/j_info/visit/visa/pdfs/leaflet_living_en.pdf',
+    accessedAt: '23 Desember 2026',
+  },
+  tokyoBousai: {
+    title: 'Disaster Preparedness Tokyo (Tokyo Bousai English Edition)',
+    organization: 'Tokyo Metropolitan Government',
+    url: 'https://www.bousai.metro.tokyo.lg.jp/content/e_book_04/guide-english/pdf/guide-english.pdf',
+    accessedAt: '23 Desember 2026',
+  },
+  jmaEarthquake: {
+    title: 'Earthquakes and Tsunamis — Earthquake Early Warning & Observations',
+    organization: 'Japan Meteorological Agency (JMA)',
+    url: 'https://www.jma.go.jp/jma/en/Activities/earthquake.html',
+    accessedAt: '23 Desember 2026',
+  },
+  jmaTsunami: {
+    title: 'Tsunami Warnings / Advisories — Action Guide',
+    organization: 'Japan Meteorological Agency (JMA)',
+    url: 'https://www.data.jma.go.jp/multi/tsunami/tsunami_advisory.html?lang=en',
+    accessedAt: '23 Desember 2026',
+  },
+  jassoJobGuide: {
+    title: 'Job Hunting Guide for International Students 2027',
+    organization: 'Japan Student Services Organization (JASSO)',
+    url: 'https://www.jasso.go.jp/en/ryugaku/after_study_j/job/guide.html',
+    accessedAt: '23 Desember 2026',
+  },
+  mhlwLabor: {
+    title: 'Information on Labor Standards for Foreign Workers',
+    organization: 'Ministry of Health, Labour and Welfare (MHLW)',
+    url: 'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/foreign/index.html',
+    accessedAt: '23 Desember 2026',
+  },
+  mhlwTokyoSpec: {
+    title: 'Basic Knowledge of Labor Laws in Japan',
+    organization: 'Tokyo Employment Service Center for Foreigners (MHLW)',
+    url: 'https://jsite.mhlw.go.jp/tokyo-foreigner/english/seekers_1/spec/spec_1c.html',
+    accessedAt: '23 Desember 2026',
+  },
+  jfIrodori: {
+    title: 'IRODORI: Japanese for Life in Japan',
+    organization: 'The Japan Foundation',
+    url: 'https://www.irodori.jpf.go.jp/en/about.html',
+    accessedAt: '23 Desember 2026',
+  },
+} satisfies Record<string, CultureReference>;

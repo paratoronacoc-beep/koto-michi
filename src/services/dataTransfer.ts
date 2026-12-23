@@ -1,13 +1,26 @@
-import type { SrsCardRecord, UserProgressState } from '../types';
+import type { SrsCardRecord, StudyCategoryId, StudySession, TimerMode, UserProgressState } from '../types';
 import { computeMastery } from './srs';
-import { createDefaultProgressState } from './storage';
+import { isValidTimeZone } from './dateUtils';
+import { CURRENT_SCHEMA_VERSION, migrateProgressState } from './migration';
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024; // 2 MB strict cap
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const VALID_CATEGORIES = new Set<StudyCategoryId>([
+  'hiragana',
+  'katakana',
+  'vocabulary',
+  'grammar',
+  'conversation',
+  'writing',
+  'culture',
+  'general',
+]);
+const VALID_MODES = new Set<TimerMode>(['stopwatch', 'pomodoro', 'open']);
 
 export interface ImportValidationResult {
   ok: boolean;
   data?: UserProgressState;
+  migratedFromV1?: boolean;
   error?: string;
 }
 
@@ -39,7 +52,7 @@ export function exportProgressJson(state: UserProgressState): string {
   const payload = {
     app: 'kotomichi',
     exportedAt: new Date().toISOString(),
-    schemaVersion: 1,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     data: state,
   };
   return JSON.stringify(payload, null, 2);
@@ -66,7 +79,6 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
     return { ok: false, error: 'Struktur data tidak aman atau mengandung properti terlarang.' };
   }
 
-  // Support both wrapped envelope { app: 'kotomichi', data: ... } and direct UserProgressState
   let candidate: unknown = parsed;
   if (parsed.app === 'kotomichi' && isPlainObject(parsed.data)) {
     candidate = parsed.data;
@@ -78,12 +90,13 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
     return { ok: false, error: 'Objek progres tidak ditemukan di dalam file.' };
   }
 
-  const base = createDefaultProgressState();
+  const incomingVersion = isFiniteNum(candidate.version) ? candidate.version : 1;
+  const migratedBase = migrateProgressState({ version: incomingVersion }).state;
 
   // Validate srsCards
   const srsCards: Record<string, SrsCardRecord> = {};
   if (isPlainObject(candidate.srsCards)) {
-    const entries = Object.entries(candidate.srsCards).slice(0, 2000);
+    const entries = Object.entries(candidate.srsCards).slice(0, 3000);
     for (const [key, rawCard] of entries) {
       if (FORBIDDEN_KEYS.has(key) || !isPlainObject(rawCard)) continue;
       const itemType = rawCard.itemType;
@@ -113,7 +126,7 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
   }
 
   // Validate writingStats
-  const writingStats = { ...base.writingStats };
+  const writingStats = { ...migratedBase.writingStats };
   if (isPlainObject(candidate.writingStats)) {
     for (const [charKey, stat] of Object.entries(candidate.writingStats).slice(0, 300)) {
       if (FORBIDDEN_KEYS.has(charKey) || !isPlainObject(stat)) continue;
@@ -128,17 +141,61 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
     }
   }
 
-  // Validate completedLessons
+  // Validate V2 studySessions (deduplicated & range-checked)
+  const studySessions: StudySession[] = [];
+  const seenSessions = new Set<string>();
+  if (Array.isArray(candidate.studySessions)) {
+    for (const rawS of candidate.studySessions.slice(0, 3000)) {
+      if (!isPlainObject(rawS) || typeof rawS.id !== 'string' || seenSessions.has(rawS.id)) continue;
+      if (typeof rawS.dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(rawS.dateKey)) continue;
+      if (!isFiniteNum(rawS.focusedSeconds) || rawS.focusedSeconds < 0 || rawS.focusedSeconds > 86400) continue;
+      const category = VALID_CATEGORIES.has(rawS.category as StudyCategoryId)
+        ? (rawS.category as StudyCategoryId)
+        : 'general';
+      const mode = VALID_MODES.has(rawS.mode as TimerMode) ? (rawS.mode as TimerMode) : 'open';
+      seenSessions.add(rawS.id);
+      studySessions.push({
+        id: rawS.id.slice(0, 80),
+        category,
+        mode,
+        plannedDurationSeconds: isFiniteNum(rawS.plannedDurationSeconds)
+          ? Math.max(0, Math.floor(rawS.plannedDurationSeconds))
+          : undefined,
+        startTimestamp: isValidIsoDate(rawS.startTimestamp) ? rawS.startTimestamp : new Date().toISOString(),
+        endTimestamp: isValidIsoDate(rawS.endTimestamp) ? rawS.endTimestamp : new Date().toISOString(),
+        focusedSeconds: Math.floor(rawS.focusedSeconds),
+        completed: typeof rawS.completed === 'boolean' ? rawS.completed : true,
+        timeZone:
+          typeof rawS.timeZone === 'string' && isValidTimeZone(rawS.timeZone)
+            ? rawS.timeZone
+            : migratedBase.settings.timeZone,
+        dateKey: rawS.dateKey,
+        source: rawS.source === 'practice' ? 'practice' : 'timer',
+      });
+    }
+  }
+
   const completedLessons = Array.isArray(candidate.completedLessons)
     ? candidate.completedLessons
         .filter((x): x is string => typeof x === 'string' && x.length <= 80)
-        .slice(0, 200)
+        .slice(0, 300)
     : [];
 
-  // Validate completedCultureQuizzes
-  const completedCultureQuizzes = { ...base.completedCultureQuizzes };
+  const favoriteVocabIds = Array.isArray(candidate.favoriteVocabIds)
+    ? candidate.favoriteVocabIds
+        .filter((x): x is string => typeof x === 'string' && x.length <= 80)
+        .slice(0, 1000)
+    : [];
+
+  const completedVocabUnits = Array.isArray(candidate.completedVocabUnits)
+    ? candidate.completedVocabUnits
+        .filter((x): x is number => isFiniteNum(x) && x >= 1 && x <= 20)
+        .map((x) => Math.floor(x))
+    : [];
+
+  const completedCultureQuizzes = { ...migratedBase.completedCultureQuizzes };
   if (isPlainObject(candidate.completedCultureQuizzes)) {
-    for (const [k, v] of Object.entries(candidate.completedCultureQuizzes).slice(0, 100)) {
+    for (const [k, v] of Object.entries(candidate.completedCultureQuizzes).slice(0, 200)) {
       if (FORBIDDEN_KEYS.has(k) || !isPlainObject(v)) continue;
       if (!isFiniteNum(v.score) || !isFiniteNum(v.total)) continue;
       completedCultureQuizzes[k.slice(0, 80)] = {
@@ -149,10 +206,22 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
     }
   }
 
-  // Validate activityLog
-  const activityLog = { ...base.activityLog };
+  const completedCultureScenarios = { ...migratedBase.completedCultureScenarios };
+  if (isPlainObject(candidate.completedCultureScenarios)) {
+    for (const [k, v] of Object.entries(candidate.completedCultureScenarios).slice(0, 200)) {
+      if (FORBIDDEN_KEYS.has(k) || !isPlainObject(v)) continue;
+      if (!isFiniteNum(v.score) || !isFiniteNum(v.total)) continue;
+      completedCultureScenarios[k.slice(0, 80)] = {
+        score: Math.max(0, Math.floor(v.score)),
+        total: Math.max(1, Math.floor(v.total)),
+        completedAt: isValidIsoDate(v.completedAt) ? v.completedAt : new Date().toISOString(),
+      };
+    }
+  }
+
+  const activityLog = { ...migratedBase.activityLog };
   if (isPlainObject(candidate.activityLog)) {
-    for (const [dateKey, entry] of Object.entries(candidate.activityLog).slice(0, 400)) {
+    for (const [dateKey, entry] of Object.entries(candidate.activityLog).slice(0, 500)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !isPlainObject(entry)) continue;
       activityLog[dateKey] = {
         date: dateKey,
@@ -160,33 +229,38 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
         quizAnswered: isFiniteNum(entry.quizAnswered) ? Math.max(0, Math.floor(entry.quizAnswered)) : 0,
         quizCorrect: isFiniteNum(entry.quizCorrect) ? Math.max(0, Math.floor(entry.quizCorrect)) : 0,
         charactersWritten: isFiniteNum(entry.charactersWritten) ? Math.max(0, Math.floor(entry.charactersWritten)) : 0,
+        focusedSeconds: isFiniteNum(entry.focusedSeconds) ? Math.max(0, Math.floor(entry.focusedSeconds)) : 0,
+        vocabStudied: isFiniteNum(entry.vocabStudied) ? Math.max(0, Math.floor(entry.vocabStudied)) : 0,
         xpEarned: isFiniteNum(entry.xpEarned) ? Math.max(0, Math.floor(entry.xpEarned)) : 0,
       };
     }
   }
 
-  // Validate settings safely
-  const settings = { ...base.settings };
+  const settings = { ...migratedBase.settings };
   if (isPlainObject(candidate.settings)) {
     const s = candidate.settings;
     if (s.theme === 'light' || s.theme === 'dark') settings.theme = s.theme;
     if (typeof s.showRomaji === 'boolean') settings.showRomaji = s.showRomaji;
     if (typeof s.audioEnabled === 'boolean') settings.audioEnabled = s.audioEnabled;
-    if (isFiniteNum(s.audioRate) && s.audioRate >= 0.5 && s.audioRate <= 1.5) {
-      settings.audioRate = s.audioRate;
-    }
+    if (isFiniteNum(s.audioRate) && s.audioRate >= 0.5 && s.audioRate <= 1.5) settings.audioRate = s.audioRate;
     if (typeof s.uiSoundEffects === 'boolean') settings.uiSoundEffects = s.uiSoundEffects;
-    if (isFiniteNum(s.dailyGoal) && s.dailyGoal >= 5 && s.dailyGoal <= 100) {
-      settings.dailyGoal = Math.round(s.dailyGoal);
+    if (isFiniteNum(s.dailyGoal) && s.dailyGoal >= 5 && s.dailyGoal <= 100) settings.dailyGoal = Math.round(s.dailyGoal);
+    if (isFiniteNum(s.dailyFocusMinutesGoal) && s.dailyFocusMinutesGoal >= 5 && s.dailyFocusMinutesGoal <= 180) {
+      settings.dailyFocusMinutesGoal = Math.round(s.dailyFocusMinutesGoal);
     }
+    if (isFiniteNum(s.dailyVocabGoal) && s.dailyVocabGoal >= 3 && s.dailyVocabGoal <= 50) {
+      settings.dailyVocabGoal = Math.round(s.dailyVocabGoal);
+    }
+    if (typeof s.timeZone === 'string' && isValidTimeZone(s.timeZone)) settings.timeZone = s.timeZone;
+    if (isFiniteNum(s.timerIdleMinutes) && s.timerIdleMinutes >= 0 && s.timerIdleMinutes <= 60) {
+      settings.timerIdleMinutes = Math.round(s.timerIdleMinutes);
+    }
+    if (typeof s.pauseOnHiddenTab === 'boolean') settings.pauseOnHiddenTab = s.pauseOnHiddenTab;
     if (typeof s.showConsistency === 'boolean') settings.showConsistency = s.showConsistency;
-    if (s.kanaFontStyle === 'kyokasho' || s.kanaFontStyle === 'gothic') {
-      settings.kanaFontStyle = s.kanaFontStyle;
-    }
+    if (s.kanaFontStyle === 'kyokasho' || s.kanaFontStyle === 'gothic') settings.kanaFontStyle = s.kanaFontStyle;
   }
 
-  // Validate selfIntroDraft
-  const selfIntroDraft = { ...base.selfIntroDraft };
+  const selfIntroDraft = { ...migratedBase.selfIntroDraft };
   if (isPlainObject(candidate.selfIntroDraft)) {
     const d = candidate.selfIntroDraft;
     if (typeof d.name === 'string') selfIntroDraft.name = d.name.slice(0, 60);
@@ -197,16 +271,37 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
     if (typeof d.reason === 'string') selfIntroDraft.reason = d.reason.slice(0, 120);
   }
 
+  const leagueProfile = { ...migratedBase.leagueProfile };
+  if (isPlainObject(candidate.leagueProfile)) {
+    const lp = candidate.leagueProfile;
+    if (typeof lp.optedIn === 'boolean') leagueProfile.optedIn = lp.optedIn;
+    if (typeof lp.displayName === 'string' && lp.displayName.trim() && !lp.displayName.includes('@')) {
+      leagueProfile.displayName = lp.displayName.trim().slice(0, 32);
+    }
+    if (typeof lp.avatarSeal === 'string' && lp.avatarSeal.trim()) {
+      leagueProfile.avatarSeal = lp.avatarSeal.trim().slice(0, 2);
+    }
+    if (isValidIsoDate(lp.joinedAt)) leagueProfile.joinedAt = lp.joinedAt;
+  }
+
   const totalXp = isFiniteNum(candidate.totalXp) ? Math.max(0, Math.floor(candidate.totalXp)) : 0;
 
   return {
     ok: true,
+    migratedFromV1: incomingVersion < CURRENT_SCHEMA_VERSION,
     data: {
-      ...base,
+      ...migratedBase,
+      version: CURRENT_SCHEMA_VERSION,
       srsCards,
       writingStats,
       completedLessons,
       completedCultureQuizzes,
+      completedCultureScenarios,
+      completedVocabUnits,
+      favoriteVocabIds,
+      studySessions,
+      activeTimerSnapshot: null,
+      leagueProfile,
       activityLog,
       totalXp,
       selfIntroDraft,

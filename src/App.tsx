@@ -28,6 +28,12 @@ const CulturePage = lazy(() =>
 const ReviewCenterPage = lazy(() =>
   import('./pages/ReviewCenterPage').then((m) => ({ default: m.ReviewCenterPage })),
 );
+const FocusTimerPage = lazy(() =>
+  import('./pages/FocusTimerPage').then((m) => ({ default: m.FocusTimerPage })),
+);
+const StudyLeaguePage = lazy(() =>
+  import('./pages/StudyLeaguePage').then((m) => ({ default: m.StudyLeaguePage })),
+);
 const ProgressPage = lazy(() =>
   import('./pages/ProgressPage').then((m) => ({ default: m.ProgressPage })),
 );
@@ -88,6 +94,8 @@ export const App: React.FC = () => {
               <Route path="/" element={<Layout />}>
                 <Route index element={<DashboardPage />} />
                 <Route path="jalur" element={<LearningPathPage />} />
+                <Route path="fokus" element={<FocusTimerPage />} />
+                <Route path="liga" element={<StudyLeaguePage />} />
                 <Route path="hiragana" element={<HiraganaPage />} />
                 <Route path="katakana" element={<KatakanaPage />} />
                 <Route path="menulis" element={<WritingLabPage />} />

@@ -1,47 +1,19 @@
-import type { UserProgressState, UserSettings } from '../types';
+import type { UserProgressState } from '../types';
+import { getLocalDateKey } from './dateUtils';
+import {
+  createDefaultProgressState,
+  createDefaultSettings,
+  migrateProgressState,
+} from './migration';
 
 const DB_NAME = 'kotomichi_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'state';
-const STATE_KEY = 'user_progress_v1';
+const STATE_KEY = 'user_progress_v1'; // Kept same key so existing V1 users migrate seamlessly in-place!
 const LOCAL_STORAGE_KEY = 'kotomichi_progress_v1';
 
-export const DEFAULT_SETTINGS: UserSettings = {
-  theme: 'light',
-  showRomaji: true,
-  audioEnabled: true,
-  audioRate: 0.85,
-  uiSoundEffects: true,
-  dailyGoal: 20,
-  showConsistency: true,
-  kanaFontStyle: 'kyokasho',
-};
-
-export function createDefaultProgressState(): UserProgressState {
-  return {
-    version: 1,
-    srsCards: {},
-    writingStats: {},
-    completedLessons: [],
-    completedCultureQuizzes: {},
-    activityLog: {},
-    totalXp: 0,
-    lastVisited: {
-      path: '/hiragana',
-      label: 'Hiragana Dasar (あ–お)',
-      timestamp: new Date().toISOString(),
-    },
-    selfIntroDraft: {
-      name: 'Budi',
-      originCity: 'Jakarta',
-      country: 'インドネシア',
-      role: 'がくせい',
-      hobby: 'おんがくをきくこと',
-      reason: 'にほんごがすきだからです',
-    },
-    settings: { ...DEFAULT_SETTINGS },
-  };
-}
+export const DEFAULT_SETTINGS = createDefaultSettings();
+export { createDefaultProgressState };
 
 function openDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') {
@@ -64,45 +36,23 @@ function openDb(): Promise<IDBDatabase | null> {
   });
 }
 
-function mergeWithDefaults(raw: Partial<UserProgressState> | null | undefined): UserProgressState {
-  const base = createDefaultProgressState();
-  if (!raw || typeof raw !== 'object') return base;
-  return {
-    ...base,
-    ...raw,
-    settings: {
-      ...base.settings,
-      ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}),
-    },
-    selfIntroDraft: {
-      ...base.selfIntroDraft,
-      ...(raw.selfIntroDraft && typeof raw.selfIntroDraft === 'object' ? raw.selfIntroDraft : {}),
-    },
-    srsCards: raw.srsCards && typeof raw.srsCards === 'object' ? raw.srsCards : {},
-    writingStats: raw.writingStats && typeof raw.writingStats === 'object' ? raw.writingStats : {},
-    completedLessons: Array.isArray(raw.completedLessons) ? raw.completedLessons : [],
-    completedCultureQuizzes:
-      raw.completedCultureQuizzes && typeof raw.completedCultureQuizzes === 'object'
-        ? raw.completedCultureQuizzes
-        : {},
-    activityLog: raw.activityLog && typeof raw.activityLog === 'object' ? raw.activityLog : {},
-    totalXp: typeof raw.totalXp === 'number' && Number.isFinite(raw.totalXp) ? raw.totalXp : 0,
-  };
-}
-
-export async function loadProgressState(): Promise<UserProgressState> {
+export async function loadProgressState(): Promise<{
+  state: UserProgressState;
+  migratedFromVersion: number | null;
+}> {
   const db = await openDb();
   if (db) {
     try {
-      const fromIdb = await new Promise<UserProgressState | null>((resolve) => {
+      const fromIdb = await new Promise<Partial<UserProgressState> | null>((resolve) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
         const req = store.get(STATE_KEY);
-        req.onsuccess = () => resolve((req.result as UserProgressState) ?? null);
+        req.onsuccess = () => resolve((req.result as Partial<UserProgressState>) ?? null);
         req.onerror = () => resolve(null);
       });
       if (fromIdb) {
-        return mergeWithDefaults(fromIdb);
+        const migrated = migrateProgressState(fromIdb, { saveBackupToStorage: true });
+        return { state: migrated.state, migratedFromVersion: migrated.migratedFromVersion };
       }
     } catch {
       // Fallback to localStorage below
@@ -112,13 +62,15 @@ export async function loadProgressState(): Promise<UserProgressState> {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (raw) {
-      return mergeWithDefaults(JSON.parse(raw) as Partial<UserProgressState>);
+      const parsed = JSON.parse(raw) as Partial<UserProgressState>;
+      const migrated = migrateProgressState(parsed, { saveBackupToStorage: true });
+      return { state: migrated.state, migratedFromVersion: migrated.migratedFromVersion };
     }
   } catch {
     // Ignore storage read error
   }
 
-  return createDefaultProgressState();
+  return { state: createDefaultProgressState(), migratedFromVersion: null };
 }
 
 export async function saveProgressState(state: UserProgressState): Promise<void> {
@@ -167,9 +119,6 @@ export async function clearProgressState(): Promise<UserProgressState> {
   return fresh;
 }
 
-export function getTodayKey(date: Date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+export function getTodayKey(date: Date = new Date(), timeZone?: string): string {
+  return getLocalDateKey(date, timeZone);
 }

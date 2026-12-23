@@ -150,3 +150,31 @@ Seluruh klaim linguistik, etika, sistem sampah, keselamatan bencana, dan budaya 
 - **Validasi Import Data:** Fitur *Import Progress* menerapkan batas ukuran file (maks 2 MB), validasi struktur JSON secara ketat (allowlist field & tipe data), serta pencegahan *prototype pollution* (`__proto__`, `constructor`, `prototype`).
 - **Minimasi Dependency:** Hanya memasang paket inti yang aktif dan terverifikasi (`react`, `react-dom`, `react-router-dom`, `ts-fsrs`, `lucide-react`, `vite-plugin-pwa`, `vitest`).
 - **Privacy by Design:** Tanpa tracker/analytics pihak ketiga; pengguna memiliki kontrol penuh untuk mengekspor maupun menghapus seluruh data lokal kapan saja.
+
+---
+
+## 7. Tambahan Riset & Sumber Primer Koto V2 (Diverifikasi 23 Desember 2026)
+
+Untuk ekspansi **Koto V2** (Streak, Focus Timer, Study League, 260 Kosakata, 26 Artikel Japanese Culture Academy, 7 Simulasi, 15 Dialog, dan 14 Tata Bahasa), dilakukan verifikasi tambahan terhadap sumber resmi primer dan keputusan teknis:
+
+### 7.1 Sumber Primer Tambahan (Diakses 23 Desember 2026)
+
+1. **Ministry of Health, Labour and Welfare (MHLW) — Hukum Ketenagakerjaan Pekerja Asing**
+   - Portal Resmi: https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/foreign/index.html
+   - Tokyo Employment Service Center for Foreigners (*Basic Knowledge of Labor Laws in Japan*): https://jsite.mhlw.go.jp/tokyo-foreigner/english/seekers_1/spec/spec_1c.html
+   - *Fakta terverifikasi:* Pasal 3 Labor Standards Act melarang diskriminasi kewarganegaraan; standar 8 jam/hari & 40 jam/minggu; Pasal 37 menetapkan tarif lembur minimal +25% (lembur biasa), +35% (hari libur resmi), +25% (kerja malam 22.00–05.00); Pasal 39 menjamin hak cuti tahunan berbayar (*yūkyū kyūka*) setelah 6 bulan kerja dengan kehadiran ≥80%; Pasal 23 mengatur pelunasan upah tersisa dalam 7 hari; pemberitahuan PHK minimal 30 hari sebelumnya.
+2. **Japan Meteorological Agency (JMA) — Gempa Bumi & Peringatan Tsunami**
+   - Earthquake Early Warning & Observations: https://www.jma.go.jp/jma/en/Activities/earthquake.html
+   - Tsunami Warnings / Advisories Action Guide: https://www.data.jma.go.jp/multi/tsunami/tsunami_advisory.html?lang=en
+   - *Fakta terverifikasi:* Skala intensitas *Shindo* (0–7), 3 tingkat peringatan tsunami (*Advisory* ≤1 m, *Warning* ≤3 m, *Major Warning* >3–10 m+) terbit dalam ~2–3 menit, gelombang datang berulang kali, dan evakuasi tidak boleh dihentikan sebelum JMA resmi mencabut peringatan.
+3. **JNTO — Panduan Konbini & JR Rail Pass / Shinkansen**
+   - Konbini Guide: https://www.japan.travel/en/my/muslim-guide/travel-ideas/conbini-a-one-stop-shop-for-food-and-amenities/
+   - JR Rail Pass & Shinkansen: https://www.japan.travel/en/guide/jr-rail-pass/
+   - *Fakta terverifikasi:* Layanan multifungsi konbini (makanan, ATM, print, tagihan), tarif pajak konsumsi bawa pulang 8% vs *eat-in* 10%, tiket dasar vs ekspres Shinkansen, dan aturan reservasi bagasi ekstra besar (161–250 cm) pada jalur Tokaido–Sanyo–Kyushu.
+
+### 7.2 Keputusan Arsitektur V2 (Kejujuran Teknis & Integritas Data)
+
+- **Tanggal Kalender Lokal vs UTC:** Audit kode V1 menemukan `SettingsPage.tsx` masih menggunakan `new Date().toISOString().slice(0, 10)` untuk nama file ekspor. Pada V2, seluruh tanggal belajar, streak, heatmap, statistik, dan ekspor disatukan melalui `src/services/dateUtils.ts` berbasis `Intl.DateTimeFormat('en-CA', { timeZone })`.
+- **Akurasi Timer:** Menghindari *drift* dan *throttling* tab browser dengan menghitung durasi dari selisih timestamp nyata (`accumulatedMs + (nowMs - runningSinceMs)`), auto-pause pada `visibilitychange`, dan *idle detection* yang wajar (default 10 menit).
+- **Study League Tanpa Backend Cloud:** Karena lingkungan kerja belum terhubung dengan project Firebase/GCP, Koto V2 **sengaja tidak memalsukan data pengguna lain**. Study League dibangun dengan mode **opt-in Local-First** (Personal Ranking + Peer-Share Friends Ranking melalui kartu JSON tervalidasi tanpa PII/email, batas wajar 180 menit/hari) disertai [`firestore.rules`](./firestore.rules) yang siap dipakai ketika backend Firebase diaktifkan.
+

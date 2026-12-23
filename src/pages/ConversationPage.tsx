@@ -121,18 +121,18 @@ export const ConversationPage: React.FC = () => {
           </div>
           <h1>Percakapan Dasar &amp; Tata Bahasa</h1>
           <p className="page-lead">
-            Pelajari salam harian, bangun naskah perkenalan diri pribadi Anda, latih 9 dialog situasional nyata, pahami fondasi tata bahasa, dan uji respons lewat latihan serta roleplay — 100% offline tanpa AI berbayar.
+            Pelajari salam harian, bangun naskah perkenalan diri pribadi Anda, latih {DIALOGUE_SCENARIOS.length} dialog situasional nyata, pahami {GRAMMAR_POINTS.length} fondasi tata bahasa pemula, dan uji respons lewat latihan serta {ROLEPLAY_SCENARIOS.length} roleplay — 100% offline tanpa AI berbayar.
           </p>
         </div>
       </header>
 
       <div className="tabs" role="tablist" aria-label="Bagian modul percakapan">
         {([
-          { id: 'greetings' as ConvTab, label: 'Salam Harian (7)' },
+          { id: 'greetings' as ConvTab, label: `Salam Harian (${GREETING_EXPRESSIONS.length})` },
           { id: 'self-intro' as ConvTab, label: 'Perkenalan & Builder' },
-          { id: 'dialogues' as ConvTab, label: 'Dialog Situasional (9)' },
-          { id: 'grammar' as ConvTab, label: 'Tata Bahasa Fondasi (6)' },
-          { id: 'practice' as ConvTab, label: 'Latihan & Roleplay' },
+          { id: 'dialogues' as ConvTab, label: `Dialog Situasional (${DIALOGUE_SCENARIOS.length})` },
+          { id: 'grammar' as ConvTab, label: `Tata Bahasa Fondasi (${GRAMMAR_POINTS.length})` },
+          { id: 'practice' as ConvTab, label: `Latihan & Roleplay (${ROLEPLAY_SCENARIOS.length})` },
         ]).map((tab) => (
           <button
             key={tab.id}
@@ -441,6 +441,15 @@ export const ConversationPage: React.FC = () => {
           </div>
 
           <aside className="stack-md">
+            {activeDialogue.structureNoteId && (
+              <section className="callout indigo">
+                <div className="stack-sm" style={{ gap: 4 }}>
+                  <strong style={{ fontSize: '0.88rem' }}>Pola Struktur Kalimat</strong>
+                  <p style={{ fontSize: '0.84rem' }}>{activeDialogue.structureNoteId}</p>
+                </div>
+              </section>
+            )}
+
             <section className="surface stack-sm">
               <h3>Ungkapan Kunci Dialog Ini</h3>
               {activeDialogue.keyExpressions.map((expr, idx) => (
@@ -504,6 +513,11 @@ export const ConversationPage: React.FC = () => {
                   <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
                     <strong>Catatan kesopanan:</strong> {gp.formalityNote}
                   </p>
+                  {gp.linkedTopicNote && (
+                    <p style={{ fontSize: '0.82rem', color: 'var(--accent-indigo)' }}>
+                      <strong>Kaitan materi:</strong> {gp.linkedTopicNote}
+                    </p>
+                  )}
                 </div>
 
                 <div className="two-col-grid">

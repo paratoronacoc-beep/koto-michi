@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookOpen,
   Compass,
+  Flame,
   Globe2,
   Home,
   Languages,
@@ -13,6 +14,8 @@ import {
   PenTool,
   RotateCcw,
   Settings,
+  Timer,
+  Trophy,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -24,14 +27,16 @@ interface NavSection {
     to: string;
     label: string;
     icon: React.FC<{ size?: number }>;
-    badge?: number;
+    badge?: number | string;
     end?: boolean;
   }[];
 }
 
 export const Layout: React.FC = () => {
-  const { dueCards, isOnline } = useApp();
+  const { state, dueCards, streakSummary, isOnline } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const hasActiveTimer = Boolean(state.activeTimerSnapshot);
 
   const navSections: NavSection[] = [
     {
@@ -39,7 +44,14 @@ export const Layout: React.FC = () => {
       items: [
         { to: '/', label: 'Beranda', icon: Home, end: true },
         { to: '/jalur', label: 'Jalur Belajar', icon: Compass },
+        {
+          to: '/fokus',
+          label: 'Koto Focus (Timer)',
+          icon: Timer,
+          badge: hasActiveTimer ? 'ON' : undefined,
+        },
         { to: '/ulasan', label: 'Pusat Ulasan', icon: RotateCcw, badge: dueCards.length },
+        { to: '/liga', label: 'Study League', icon: Trophy },
       ],
     },
     {
@@ -53,15 +65,15 @@ export const Layout: React.FC = () => {
     {
       title: 'Bahasa & Budaya',
       items: [
-        { to: '/kosakata', label: 'Kosakata Dasar', icon: Layers },
+        { to: '/kosakata', label: 'Kosakata (260)', icon: Layers },
         { to: '/percakapan', label: 'Percakapan & Tata Bahasa', icon: MessageSquare },
-        { to: '/budaya', label: 'Budaya & Kerja Jepang', icon: Globe2 },
+        { to: '/budaya', label: 'Culture Academy', icon: Globe2 },
       ],
     },
     {
       title: 'Sistem',
       items: [
-        { to: '/progres', label: 'Progres & Analitik', icon: BarChart3 },
+        { to: '/progres', label: 'Progres & Statistik', icon: BarChart3 },
         { to: '/pengaturan', label: 'Pengaturan & Data', icon: Settings },
       ],
     },
@@ -90,6 +102,15 @@ export const Layout: React.FC = () => {
                         {item.badge > 99 ? '99+' : item.badge}
                       </span>
                     )}
+                    {typeof item.badge === 'string' && (
+                      <span
+                        className="nav-badge"
+                        style={{ background: 'var(--accent-matcha)' }}
+                        aria-label="Sesi timer aktif"
+                      >
+                        {item.badge}
+                      </span>
+                    )}
                   </NavLink>
                 </li>
               );
@@ -114,12 +135,15 @@ export const Layout: React.FC = () => {
           </div>
           <div className="brand-text">
             <span className="brand-name">KotoMichi</span>
-            <span className="brand-sub">ことみち · Bahasa Jepang</span>
+            <span className="brand-sub">ことみち · V2 Ecosystem</span>
           </div>
         </div>
         {renderNavContent()}
         <div className="sidebar-footer">
-          <span>Local-First PWA</span>
+          <span className="row" style={{ gap: 4 }}>
+            <Flame size={14} color="var(--accent-vermilion)" aria-hidden="true" />
+            <span>{streakSummary.currentStreak} hari</span>
+          </span>
           <span className="mono">{isOnline ? 'Siap Offline' : 'Offline'}</span>
         </div>
       </aside>
@@ -139,7 +163,7 @@ export const Layout: React.FC = () => {
                 KotoMichi
               </span>
               <span className="brand-sub" style={{ fontSize: '0.68rem' }}>
-                ことみち
+                ことみち · {streakSummary.currentStreak}h streak
               </span>
             </div>
           </NavLink>
@@ -167,9 +191,10 @@ export const Layout: React.FC = () => {
             <Home size={20} aria-hidden="true" />
             <span>Beranda</span>
           </NavLink>
-          <NavLink to="/hiragana" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
-            <BookOpen size={20} aria-hidden="true" />
-            <span>Kana</span>
+          <NavLink to="/fokus" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
+            <Timer size={20} aria-hidden="true" />
+            {hasActiveTimer && <span className="mobile-tab-dot" aria-hidden="true" />}
+            <span>Fokus</span>
           </NavLink>
           <NavLink to="/menulis" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
             <PenTool size={20} aria-hidden="true" />
