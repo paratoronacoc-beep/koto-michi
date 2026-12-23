@@ -2,8 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Plus, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { ALL_HIRAGANA, HIRAGANA_BASIC } from '../data/hiragana';
-import { ALL_KATAKANA, KATAKANA_BASIC } from '../data/katakana';
+import {
+  ALL_HIRAGANA,
+  HIRAGANA_BASIC,
+  HIRAGANA_DAKUTEN_ONLY,
+  HIRAGANA_HANDAKUTEN,
+} from '../data/hiragana';
+import {
+  ALL_KATAKANA,
+  KATAKANA_BASIC,
+  KATAKANA_DAKUTEN_ONLY,
+  KATAKANA_HANDAKUTEN,
+} from '../data/katakana';
 import { VOCABULARY_ITEMS } from '../data/vocabulary';
 import {
   getTroubleCards,
@@ -11,6 +21,7 @@ import {
   previewIntervals,
   type ReviewRating,
 } from '../services/srs';
+import { getModificationLabel } from '../services/kanaProgress';
 import type { SrsCardRecord } from '../types';
 import { AudioButton } from '../components/AudioButton';
 
@@ -20,6 +31,8 @@ interface ResolvedReviewItem {
   card: SrsCardRecord;
   frontPrimary: string;
   frontBadge: string;
+  modificationBadge?: string;
+  baseHint?: string;
   backMain: string;
   backDetail: string;
   exampleText?: string;
@@ -42,6 +55,10 @@ export const ReviewCenterPage: React.FC = () => {
       map.set(k.id, {
         frontPrimary: k.char,
         frontBadge: `${k.script === 'hiragana' ? 'Hiragana' : 'Katakana'} · ${k.rowLabel}`,
+        modificationBadge: getModificationLabel(k.modification),
+        baseHint: k.baseCharacter
+          ? `Asal: ${k.baseCharacter} (${k.baseRomaji}) → ${k.char} (${k.romaji})`
+          : undefined,
         backMain: k.romaji,
         backDetail: `${k.pronunciationId} — Tips: ${k.mnemonicId}`,
         exampleText: `${k.exampleWord.kana} (${k.exampleWord.romaji}) = ${k.exampleWord.meaningId}`,
@@ -115,11 +132,21 @@ export const ReviewCenterPage: React.FC = () => {
     return counts;
   }, [state.srsCards]);
 
-  const enrollStarterPack = (kind: 'hiragana' | 'katakana' | 'vocab') => {
+  const enrollStarterPack = (
+    kind: 'hiragana' | 'hiragana-dakuten' | 'katakana' | 'katakana-dakuten' | 'vocab',
+  ) => {
     if (kind === 'hiragana') {
       HIRAGANA_BASIC.slice(0, 10).forEach((k) => enrollInSrs(k.id, 'hiragana'));
+    } else if (kind === 'hiragana-dakuten') {
+      [...HIRAGANA_DAKUTEN_ONLY, ...HIRAGANA_HANDAKUTEN].forEach((k) =>
+        enrollInSrs(k.id, 'hiragana'),
+      );
     } else if (kind === 'katakana') {
       KATAKANA_BASIC.slice(0, 10).forEach((k) => enrollInSrs(k.id, 'katakana'));
+    } else if (kind === 'katakana-dakuten') {
+      [...KATAKANA_DAKUTEN_ONLY, ...KATAKANA_HANDAKUTEN].forEach((k) =>
+        enrollInSrs(k.id, 'katakana'),
+      );
     } else {
       VOCABULARY_ITEMS.slice(0, 10).forEach((v) => enrollInSrs(v.id, 'vocab'));
     }
@@ -132,7 +159,7 @@ export const ReviewCenterPage: React.FC = () => {
           <div className="page-kicker">Spaced Repetition · Algoritma FSRS (ts-fsrs)</div>
           <h1>Pusat Ulasan Harian (Daily Review)</h1>
           <p className="page-lead">
-            Sistem FSRS menjadwalkan ulang karakter dan kosakata tepat sebelum terlupa. Item yang sering keliru muncul lebih cepat tanpa penalti streak.
+            Sistem FSRS melacak setiap karakter dasar, dakuten (゛), handakuten (゜), yōon, dan kosakata secara mandiri. Item yang sering keliru muncul lebih cepat tanpa penalti streak.
           </p>
         </div>
 
@@ -204,6 +231,7 @@ export const ReviewCenterPage: React.FC = () => {
         <div className="flashcard-stage">
           <div className="row-wrap" style={{ justifyContent: 'center' }}>
             <span className="tag tag-indigo">{current.frontBadge}</span>
+            {current.modificationBadge && <span className="tag">{current.modificationBadge}</span>}
             <span className="tag">Status: {MASTERY_LABELS[current.card.mastery]}</span>
             <span className="mono" style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
               Tersisa: {queue.length} · Selesai sesi ini: {reviewedInSession}
@@ -213,7 +241,12 @@ export const ReviewCenterPage: React.FC = () => {
           <div
             className={current.card.itemType === 'vocab' ? 'jp' : 'jp-kana'}
             style={{
-              fontSize: current.card.itemType === 'vocab' ? '2.5rem' : '5rem',
+              fontSize:
+                current.card.itemType === 'vocab'
+                  ? '2.5rem'
+                  : current.frontPrimary.length > 1
+                    ? '4rem'
+                    : '5rem',
               fontWeight: 700,
               margin: '12px 0',
             }}
@@ -238,6 +271,11 @@ export const ReviewCenterPage: React.FC = () => {
                 <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--accent-indigo)' }}>
                   {current.backMain}
                 </div>
+                {current.baseHint && (
+                  <div className="mono" style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                    {current.baseHint}
+                  </div>
+                )}
                 <p style={{ fontSize: '0.9rem' }}>{current.backDetail}</p>
                 {current.exampleText && (
                   <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
@@ -292,24 +330,32 @@ export const ReviewCenterPage: React.FC = () => {
           <p style={{ color: 'var(--ink-secondary)', maxWidth: '58ch', margin: '0 auto' }}>
             {Object.keys(state.srsCards).length === 0
               ? 'Tambahkan paket awal di bawah ini, atau buka modul Hiragana, Katakana, dan Kosakata lalu tekan "+ SRS" pada materi yang ingin Anda hafalkan.'
-              : 'Kerja bagus! Anda dapat menambahkan baris baru ke antrean atau berlatih menulis di Kana Writing Lab.'}
+              : 'Kerja bagus! Anda dapat menambahkan paket Dakuten/Handakuten baru ke antrean atau berlatih menulis di Kana Writing Lab.'}
           </p>
 
           <div className="row-wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
-            <button type="button" className="btn btn-primary" onClick={() => enrollStarterPack('hiragana')}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => enrollStarterPack('hiragana')}>
               <Plus size={15} aria-hidden="true" />
-              <span>Masukkan 10 Hiragana Awal (あ–こ)</span>
+              <span>+10 Hiragana Awal (あ–こ)</span>
             </button>
-            <button type="button" className="btn btn-secondary" onClick={() => enrollStarterPack('katakana')}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => enrollStarterPack('hiragana-dakuten')}>
               <Plus size={15} aria-hidden="true" />
-              <span>Masukkan 10 Katakana Awal (ア–コ)</span>
+              <span>+25 Hiragana Dakuten &amp; Handakuten</span>
             </button>
-            <button type="button" className="btn btn-secondary" onClick={() => enrollStarterPack('vocab')}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => enrollStarterPack('katakana')}>
               <Plus size={15} aria-hidden="true" />
-              <span>Masukkan 10 Kosakata Awal</span>
+              <span>+10 Katakana Awal (ア–コ)</span>
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => enrollStarterPack('katakana-dakuten')}>
+              <Plus size={15} aria-hidden="true" />
+              <span>+25 Katakana Dakuten &amp; Handakuten</span>
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => enrollStarterPack('vocab')}>
+              <Plus size={15} aria-hidden="true" />
+              <span>+10 Kosakata Awal</span>
             </button>
             {filter === 'due' && Object.keys(state.srsCards).length > 0 && (
-              <button type="button" className="btn btn-ghost" onClick={() => setFilter('all')}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFilter('all')}>
                 <RotateCcw size={15} aria-hidden="true" />
                 <span>Latih Semua Kartu Aktif</span>
               </button>
@@ -317,8 +363,11 @@ export const ReviewCenterPage: React.FC = () => {
           </div>
 
           <div className="row-wrap" style={{ justifyContent: 'center' }}>
-            <Link to="/hiragana" className="btn btn-ghost btn-sm">
-              Ke Modul Hiragana
+            <Link to="/hiragana?tab=lessons" className="btn btn-ghost btn-sm">
+              9 Pelajaran Hiragana
+            </Link>
+            <Link to="/katakana?tab=lessons" className="btn btn-ghost btn-sm">
+              9 Pelajaran Katakana
             </Link>
             <Link to="/menulis" className="btn btn-ghost btn-sm">
               Ke Kana Writing Lab

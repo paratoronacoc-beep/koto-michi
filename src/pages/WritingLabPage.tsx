@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -13,8 +14,24 @@ import {
   RefreshCw,
   Undo2,
 } from 'lucide-react';
-import { HIRAGANA_BASIC, HIRAGANA_DAKUTEN } from '../data/hiragana';
-import { KATAKANA_BASIC, KATAKANA_DAKUTEN } from '../data/katakana';
+import {
+  ALL_HIRAGANA,
+  HIRAGANA_BASIC,
+  HIRAGANA_DAKUTEN_ONLY,
+  HIRAGANA_HANDAKUTEN,
+  HIRAGANA_SPECIAL,
+  HIRAGANA_VOICED_YOUON,
+  HIRAGANA_YOUON_BASIC,
+} from '../data/hiragana';
+import {
+  ALL_KATAKANA,
+  KATAKANA_BASIC,
+  KATAKANA_DAKUTEN_ONLY,
+  KATAKANA_HANDAKUTEN,
+  KATAKANA_SPECIAL,
+  KATAKANA_VOICED_YOUON,
+  KATAKANA_YOUON_BASIC,
+} from '../data/katakana';
 import { getStrokeData } from '../data/strokes';
 import {
   evaluateHandwriting,
@@ -22,41 +39,83 @@ import {
   type Point2D,
   type WritingEvaluation,
 } from '../services/writingEvaluator';
+import { getModificationLabel } from '../services/kanaProgress';
 import { useApp } from '../context/AppContext';
 import type { KanaItem, KanaScript } from '../types';
 import { AudioButton } from '../components/AudioButton';
 import { StrokeOrderPlayer } from '../components/StrokeOrderPlayer';
 
 type WritingMode = 'guided' | 'practice' | 'test';
-type CharFilter = 'basic' | 'dakuten';
+type CharFilter = 'basic' | 'dakuten' | 'handakuten' | 'youon' | 'special';
 
 interface DrawnStroke {
-  points: Point2D[]; // Normalized to 0..109 KanjiVG coordinates
+  points: Point2D[]; // Normalized to 0..109 canvas coordinates
   pressures: number[];
+}
+
+interface SelfEvalResult {
+  kind: 'multi-glyph' | 'reference-only';
+  score: number;
+  gradeLabel: string;
+  summaryId: string;
+  honestNoteId: string;
+}
+
+function getListForScriptAndFilter(script: KanaScript, filter: CharFilter): KanaItem[] {
+  if (script === 'hiragana') {
+    switch (filter) {
+      case 'basic':
+        return HIRAGANA_BASIC;
+      case 'dakuten':
+        return HIRAGANA_DAKUTEN_ONLY;
+      case 'handakuten':
+        return HIRAGANA_HANDAKUTEN;
+      case 'youon':
+        return [...HIRAGANA_YOUON_BASIC, ...HIRAGANA_VOICED_YOUON.filter((i) => !i.isRare)];
+      case 'special':
+        return HIRAGANA_SPECIAL;
+    }
+  } else {
+    switch (filter) {
+      case 'basic':
+        return KATAKANA_BASIC;
+      case 'dakuten':
+        return KATAKANA_DAKUTEN_ONLY;
+      case 'handakuten':
+        return KATAKANA_HANDAKUTEN;
+      case 'youon':
+        return [...KATAKANA_YOUON_BASIC, ...KATAKANA_VOICED_YOUON.filter((i) => !i.isRare)];
+      case 'special':
+        return KATAKANA_SPECIAL;
+    }
+  }
+}
+
+function inferFilterForItem(item: KanaItem): CharFilter {
+  if (item.group === 'basic') return 'basic';
+  if (item.group === 'dakuten') return 'dakuten';
+  if (item.group === 'handakuten') return 'handakuten';
+  if (item.group === 'youon' || item.group === 'voiced-youon') return 'youon';
+  return 'special';
 }
 
 export const WritingLabPage: React.FC = () => {
   const { state, recordWritingAttempt, setLastVisited } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const allSingleKana = useMemo<KanaItem[]>(
-    () => [...HIRAGANA_BASIC, ...HIRAGANA_DAKUTEN, ...KATAKANA_BASIC, ...KATAKANA_DAKUTEN],
-    [],
-  );
+  const allKana = useMemo<KanaItem[]>(() => [...ALL_HIRAGANA, ...ALL_KATAKANA], []);
 
   const initialCharParam = searchParams.get('char');
   const initialItem = useMemo(() => {
     if (initialCharParam) {
-      const found = allSingleKana.find((k) => k.char === initialCharParam);
+      const found = allKana.find((k) => k.char === initialCharParam);
       if (found) return found;
     }
     return HIRAGANA_BASIC[0];
-  }, [initialCharParam, allSingleKana]);
+  }, [initialCharParam, allKana]);
 
   const [script, setScript] = useState<KanaScript>(initialItem.script);
-  const [charFilter, setCharFilter] = useState<CharFilter>(
-    initialItem.group === 'basic' ? 'basic' : 'dakuten',
-  );
+  const [charFilter, setCharFilter] = useState<CharFilter>(inferFilterForItem(initialItem));
   const [selectedChar, setSelectedChar] = useState<string>(initialItem.char);
   const [mode, setMode] = useState<WritingMode>('guided');
   const [showGrid, setShowGrid] = useState(true);
@@ -65,6 +124,7 @@ export const WritingLabPage: React.FC = () => {
   const [strokes, setStrokes] = useState<DrawnStroke[]>([]);
   const [redoStack, setRedoStack] = useState<DrawnStroke[]>([]);
   const [evaluation, setEvaluation] = useState<WritingEvaluation | null>(null);
+  const [selfEval, setSelfEval] = useState<SelfEvalResult | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeStrokeRef = useRef<DrawnStroke | null>(null);
@@ -74,65 +134,92 @@ export const WritingLabPage: React.FC = () => {
     setLastVisited('/menulis', 'Kana Writing Lab');
   }, [setLastVisited]);
 
-  const activeList = useMemo(() => {
-    if (script === 'hiragana') {
-      return charFilter === 'basic' ? HIRAGANA_BASIC : HIRAGANA_DAKUTEN;
-    }
-    return charFilter === 'basic' ? KATAKANA_BASIC : KATAKANA_DAKUTEN;
-  }, [script, charFilter]);
-
-  const currentItem = useMemo(
-    () => activeList.find((k) => k.char === selectedChar) ?? activeList[0],
-    [activeList, selectedChar],
+  const activeList = useMemo(
+    () => getListForScriptAndFilter(script, charFilter),
+    [script, charFilter],
   );
 
-  const strokeData = useMemo(() => getStrokeData(currentItem.char), [currentItem.char]);
-  const currentIndex = activeList.findIndex((k) => k.char === currentItem.char);
+  const currentItem = useMemo(
+    () => activeList.find((k) => k.char === selectedChar) ?? allKana.find((k) => k.char === selectedChar) ?? activeList[0],
+    [activeList, allKana, selectedChar],
+  );
 
+  const glyphs = useMemo(() => Array.from(currentItem.char), [currentItem.char]);
+  const isMultiGlyph = glyphs.length > 1;
+  const glyphStrokeList = useMemo(() => glyphs.map((g) => getStrokeData(g)), [glyphs]);
+  const allGlyphsHaveKanjiVg = glyphStrokeList.every(Boolean);
+  const singleStrokeData = !isMultiGlyph ? glyphStrokeList[0] : null;
+
+  const expectedTotalStrokes = useMemo(() => {
+    if (!allGlyphsHaveKanjiVg) return 0;
+    return glyphStrokeList.reduce((acc, d) => acc + (d?.strokes.length ?? 0), 0);
+  }, [allGlyphsHaveKanjiVg, glyphStrokeList]);
+
+  const currentIndex = Math.max(0, activeList.findIndex((k) => k.char === currentItem.char));
+
+  // Guided step metadata (works for single glyph AND sequentially across 2-glyph Yōon!)
   const guidedStrokeMeta = useMemo(() => {
-    if (!strokeData) return null;
-    const idx = Math.min(strokes.length, strokeData.strokes.length - 1);
+    if (!allGlyphsHaveKanjiVg || expectedTotalStrokes === 0) return null;
+    const clampedIdx = Math.min(strokes.length, expectedTotalStrokes - 1);
+    const allDone = strokes.length >= expectedTotalStrokes;
+
+    if (!isMultiGlyph && singleStrokeData) {
+      return {
+        glyphIdx: 0,
+        globalIndex: clampedIdx,
+        localIndex: clampedIdx,
+        path: singleStrokeData.strokes[clampedIdx],
+        info: getStrokeStartAndDirection(singleStrokeData.strokes[clampedIdx]),
+        numberPos: singleStrokeData.numbers[clampedIdx],
+        allDone,
+      };
+    }
+
+    // 2-glyph sequential lookup
+    const first = glyphStrokeList[0]!;
+    const second = glyphStrokeList[1]!;
+    if (clampedIdx < first.strokes.length) {
+      return {
+        glyphIdx: 0,
+        globalIndex: clampedIdx,
+        localIndex: clampedIdx,
+        path: first.strokes[clampedIdx],
+        info: getStrokeStartAndDirection(first.strokes[clampedIdx]),
+        numberPos: first.numbers[clampedIdx],
+        allDone,
+      };
+    }
+    const localIdx = Math.min(clampedIdx - first.strokes.length, second.strokes.length - 1);
     return {
-      index: idx,
-      path: strokeData.strokes[idx],
-      info: getStrokeStartAndDirection(strokeData.strokes[idx]),
-      numberPos: strokeData.numbers[idx],
-      allDone: strokes.length >= strokeData.strokes.length,
+      glyphIdx: 1,
+      globalIndex: clampedIdx,
+      localIndex: localIdx,
+      path: second.strokes[localIdx],
+      info: getStrokeStartAndDirection(second.strokes[localIdx]),
+      numberPos: second.numbers[localIdx],
+      allDone,
     };
-  }, [strokeData, strokes.length]);
+  }, [allGlyphsHaveKanjiVg, expectedTotalStrokes, strokes.length, isMultiGlyph, singleStrokeData, glyphStrokeList]);
 
   const selectCharacter = (item: KanaItem) => {
     setSelectedChar(item.char);
     setStrokes([]);
     setRedoStack([]);
     setEvaluation(null);
+    setSelfEval(null);
     setShowExampleOverlay(false);
     setSearchParams({ char: item.char }, { replace: true });
   };
 
   const handleScriptSwitch = (nextScript: KanaScript) => {
     setScript(nextScript);
-    const list =
-      nextScript === 'hiragana'
-        ? charFilter === 'basic'
-          ? HIRAGANA_BASIC
-          : HIRAGANA_DAKUTEN
-        : charFilter === 'basic'
-          ? KATAKANA_BASIC
-          : KATAKANA_DAKUTEN;
+    const list = getListForScriptAndFilter(nextScript, charFilter);
     selectCharacter(list[0]);
   };
 
   const handleFilterSwitch = (nextFilter: CharFilter) => {
     setCharFilter(nextFilter);
-    const list =
-      script === 'hiragana'
-        ? nextFilter === 'basic'
-          ? HIRAGANA_BASIC
-          : HIRAGANA_DAKUTEN
-        : nextFilter === 'basic'
-          ? KATAKANA_BASIC
-          : KATAKANA_DAKUTEN;
+    const list = getListForScriptAndFilter(script, nextFilter);
     selectCharacter(list[0]);
   };
 
@@ -175,7 +262,7 @@ export const WritingLabPage: React.FC = () => {
         if (pts.length === 1) {
           ctx.fillStyle = inkColor;
           ctx.beginPath();
-          ctx.arc(pts[0].x * scaleX, pts[0].y * scaleY, 4.5, 0, Math.PI * 2);
+          ctx.arc(pts[0].x * scaleX, pts[0].y * scaleY, 4.2, 0, Math.PI * 2);
           ctx.fill();
           return;
         }
@@ -184,7 +271,10 @@ export const WritingLabPage: React.FC = () => {
           stroke.pressures.length > 0
             ? stroke.pressures.reduce((a, b) => a + b, 0) / stroke.pressures.length
             : 0.5;
-        const baseWidth = Math.max(6.5, Math.min(13, rect.width * 0.026 * (0.75 + avgPressure * 0.6)));
+        const baseWidth = Math.max(
+          isMultiGlyph ? 5.2 : 6.5,
+          Math.min(isMultiGlyph ? 10 : 13, rect.width * (isMultiGlyph ? 0.021 : 0.026) * (0.75 + avgPressure * 0.6)),
+        );
         ctx.lineWidth = baseWidth;
 
         ctx.beginPath();
@@ -203,7 +293,7 @@ export const WritingLabPage: React.FC = () => {
       if (active) drawOne(active);
       ctx.restore();
     },
-    [],
+    [isMultiGlyph],
   );
 
   useEffect(() => {
@@ -257,6 +347,7 @@ export const WritingLabPage: React.FC = () => {
       setStrokes((prev) => [...prev, finished]);
       setRedoStack([]);
       setEvaluation(null);
+      setSelfEval(null);
     }
   };
 
@@ -266,6 +357,7 @@ export const WritingLabPage: React.FC = () => {
     setStrokes((prev) => prev.slice(0, -1));
     setRedoStack((prev) => [...prev, last]);
     setEvaluation(null);
+    setSelfEval(null);
   };
 
   const handleRedo = () => {
@@ -274,12 +366,14 @@ export const WritingLabPage: React.FC = () => {
     setRedoStack((prev) => prev.slice(0, -1));
     setStrokes((prev) => [...prev, restored]);
     setEvaluation(null);
+    setSelfEval(null);
   };
 
   const handleClear = () => {
     setStrokes([]);
     setRedoStack([]);
     setEvaluation(null);
+    setSelfEval(null);
   };
 
   const handleTryAgain = () => {
@@ -290,30 +384,80 @@ export const WritingLabPage: React.FC = () => {
   };
 
   const handleEvaluate = () => {
-    if (!strokeData) return;
-    const res = evaluateHandwriting(
-      strokes.map((s) => s.points),
-      strokeData.strokes,
-    );
-    setEvaluation(res);
-    setShowExampleOverlay(true);
-    if (strokes.length > 0) {
+    if (strokes.length === 0) return;
+
+    // Class A: Single glyph with authentic KanjiVG stroke evaluation
+    if (!isMultiGlyph && singleStrokeData) {
+      const res = evaluateHandwriting(
+        strokes.map((s) => s.points),
+        singleStrokeData.strokes,
+      );
+      setEvaluation(res);
+      setSelfEval(null);
+      setShowExampleOverlay(true);
       recordWritingAttempt(currentItem.char, res.overallScore);
+      return;
     }
+
+    // Class B: Multi-glyph Yōon / Foreign combinations (transparent stroke count + left/right balance self-comparison)
+    if (isMultiGlyph && allGlyphsHaveKanjiVg) {
+      const strokeDiff = Math.abs(strokes.length - expectedTotalStrokes);
+      const countScore = Math.max(40, 100 - strokeDiff * 15);
+      const allPts = strokes.flatMap((s) => s.points);
+      const hasLeft = allPts.some((p) => p.x < 55);
+      const hasRight = allPts.some((p) => p.x >= 55);
+      const balanceBonus = hasLeft && hasRight ? 100 : 55;
+      const score = Math.round(countScore * 0.65 + balanceBonus * 0.35);
+
+      const summaryId =
+        strokeDiff === 0 && hasLeft && hasRight
+          ? `Jumlah goresan cocok (${strokes.length}/${expectedTotalStrokes}) dan proporsi karakter utama (kiri) + kana kecil (kanan bawah) terisi dengan baik.`
+          : `Anda menulis ${strokes.length} goresan (referensi gabungan: ${expectedTotalStrokes} goresan). Bandingkan ukuran huruf kecil di kanan bawah dengan overlay merah!`;
+
+      setEvaluation(null);
+      setSelfEval({
+        kind: 'multi-glyph',
+        score,
+        gradeLabel: score >= 80 ? 'Latihan Tercatat — Baik' : 'Latihan Tercatat — Perlu Penyesuaian',
+        summaryId,
+        honestNoteId:
+          'Untuk kombinasi 2 karakter (Yōon / kata serapan), pemeriksaan otomatis hanya mengecek jumlah goresan dan pembagian area kiri-kanan. Gunakan overlay contoh merah untuk evaluasi bentuk mandiri secara jujur.',
+      });
+      setShowExampleOverlay(true);
+      recordWritingAttempt(currentItem.char, score);
+      return;
+    }
+
+    // Class C: Glyphs without KanjiVG data (ヴ / ゔ / ヴァ–ヴォ) — honest self-comparison practice
+    setEvaluation(null);
+    setSelfEval({
+      kind: 'reference-only',
+      score: 75,
+      gradeLabel: 'Latihan Mandiri Tercatat',
+      summaryId: `Anda menyelesaikan ${strokes.length} goresan untuk ${currentItem.char}. Bandingkan hasil tulisan Anda langsung dengan referensi bentuk di kanvas.`,
+      honestNoteId:
+        'Karakter ヴ / ゔ belum memiliki data jalur stroke KanjiVG, sehingga aplikasi tidak memberikan skor geometris buatan. Evaluasi mandiri dengan referensi bentuk lebih jujur dan bermanfaat.',
+    });
+    setShowExampleOverlay(true);
+    recordWritingAttempt(currentItem.char, 75);
   };
 
   const charStat = state.writingStats[currentItem.char];
+  const isDakutenMark =
+    currentItem.modification === 'dakuten' || currentItem.modification === 'dakuten-youon';
+  const isHandakutenMark =
+    currentItem.modification === 'handakuten' || currentItem.modification === 'handakuten-youon';
 
   return (
     <div className="stack-lg">
       <header className="page-header">
         <div>
           <div className="page-kicker">
-            <span className="jp">かきかた練習</span> · Fitur Prioritas · Data KanjiVG (CC BY-SA 3.0)
+            <span className="jp">かきかた練習</span> · Fitur Prioritas · Dasar, Dakuten, Handakuten, Yōon &amp; Serapan
           </div>
           <h1>Kana Writing Lab</h1>
           <p className="page-lead">
-            Berlatih menulis Hiragana &amp; Katakana langsung menggunakan mouse, layar sentuh, atau stylus dengan panduan urutan goresan terverifikasi dan perbandingan geometris yang transparan.
+            Berlatih menulis seluruh variasi Hiragana &amp; Katakana (dasar, dakuten ゛, handakuten ゜, Yōon &amp; kombinasi serapan) menggunakan mouse, layar sentuh, atau stylus dengan data stroke KanjiVG terverifikasi.
           </p>
         </div>
 
@@ -362,7 +506,7 @@ export const WritingLabPage: React.FC = () => {
       <div className="editorial-split">
         {/* Left: Interactive Canvas Studio */}
         <section className="surface stack-md" aria-label="Area kanvas tulis tangan">
-          <div className="row-between" style={{ flexWrap: 'wrap' }}>
+          <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div className="row-wrap">
               <button
                 type="button"
@@ -376,20 +520,24 @@ export const WritingLabPage: React.FC = () => {
               </button>
 
               <div>
-                <div className="row-wrap">
-                  {mode === 'test' && !evaluation && !showExampleOverlay ? (
+                <div className="row-wrap" style={{ alignItems: 'center' }}>
+                  {mode === 'test' && !evaluation && !selfEval && !showExampleOverlay ? (
                     <span className="tag tag-vermilion">Mode Uji — Tulis dari Ingatan</span>
                   ) : (
-                    <span className="jp-kana" style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1 }}>
+                    <span className="jp-kana" style={{ fontSize: isMultiGlyph ? '1.8rem' : '2.1rem', fontWeight: 700, lineHeight: 1 }}>
                       {currentItem.char}
                     </span>
                   )}
-                  <span className="mono" style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--accent-indigo)' }}>
+                  <span className="mono" style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--accent-indigo)' }}>
                     {currentItem.romaji}
+                  </span>
+                  <span className="tag" style={{ fontSize: '0.72rem' }}>
+                    {getModificationLabel(currentItem.modification)}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                  {currentItem.rowLabel} · {strokeData?.strokes.length ?? 0} goresan
+                  {currentItem.rowLabel}
+                  {allGlyphsHaveKanjiVg ? ` · ${expectedTotalStrokes} goresan` : ' · Referensi bebas'}
                   {charStat ? ` · Terbaik: ${charStat.bestScore}% (${charStat.attempts}×)` : ''}
                 </div>
               </div>
@@ -407,6 +555,32 @@ export const WritingLabPage: React.FC = () => {
             <AudioButton text={currentItem.char} label="Dengar" />
           </div>
 
+          {/* Dedicated Dakuten (゛) / Handakuten (゜) Mark Placement Guide */}
+          {(isDakutenMark || isHandakutenMark) && (
+            <div className={`callout ${isHandakutenMark ? 'vermilion' : 'indigo'}`} style={{ padding: '10px 14px' }}>
+              <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <div style={{ fontSize: '0.82rem' }}>
+                <div className="row-wrap" style={{ gap: 6, marginBottom: 2 }}>
+                  <strong>
+                    {isHandakutenMark
+                      ? 'Panduan Penempatan Handakuten (゜ / Maru):'
+                      : 'Panduan Penempatan Dakuten (゛ / Tenten):'}
+                  </strong>
+                  {currentItem.baseCharacter && (
+                    <span className="tag jp-kana" style={{ fontSize: '0.82rem' }}>
+                      {currentItem.baseCharacter} <ArrowRight size={11} style={{ display: 'inline' }} /> {currentItem.char}
+                    </span>
+                  )}
+                </div>
+                <span>
+                  {isHandakutenMark
+                    ? 'Tulis huruf dasarnya lebih dulu, lalu gambar 1 lingkaran kecil (゜) di sudut kanan atas. Bedakan dengan dakuten yang memakai dua goresan terpisah.'
+                    : 'Tulis seluruh huruf dasarnya lebih dulu, lalu tambahkan 2 goresan pendek miring (゛) berurutan dari kiri ke kanan di sudut kanan atas.'}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Interactive Square Canvas + SVG Guides */}
           <div className="writing-board-wrap">
             {/* Guide Overlay Layer */}
@@ -416,71 +590,139 @@ export const WritingLabPage: React.FC = () => {
                   <line x1="54.5" y1="0" x2="54.5" y2="109" stroke="var(--border-hairline)" strokeWidth="0.9" strokeDasharray="3 3" />
                   <line x1="0" y1="54.5" x2="109" y2="54.5" stroke="var(--border-hairline)" strokeWidth="0.9" strokeDasharray="3 3" />
                   <rect x="9" y="9" width="91" height="91" fill="none" stroke="var(--border-hairline)" strokeWidth="0.6" strokeDasharray="2 3" />
+                  {isMultiGlyph && (
+                    /* Subtle proportion box for trailing small kana at bottom-right */
+                    <rect x="59" y="42" width="41" height="47" fill="none" stroke="var(--accent-indigo)" strokeWidth="0.6" strokeDasharray="2 2" opacity="0.45" />
+                  )}
                 </>
               )}
 
-              {/* Mode 1 Guided: show soft complete character + active next stroke with start & direction */}
-              {mode === 'guided' && strokeData && (
+              {/* CLASS A: Single Glyph KanjiVG Guided + Example Overlay */}
+              {!isMultiGlyph && singleStrokeData && (
                 <>
-                  <g fill="none" stroke="var(--border-strong)" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.34">
-                    {strokeData.strokes.map((d, i) => (
-                      <path key={`g-base-${i}`} d={d} />
-                    ))}
-                  </g>
-                  {guidedStrokeMeta && !guidedStrokeMeta.allDone && (
-                    <g>
-                      <path
-                        d={guidedStrokeMeta.path}
-                        fill="none"
-                        stroke="var(--accent-indigo)"
-                        strokeWidth="4.4"
-                        strokeDasharray="4 4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        opacity="0.72"
-                      />
-                      <circle
-                        cx={guidedStrokeMeta.info.start.x}
-                        cy={guidedStrokeMeta.info.start.y}
-                        r="3.6"
-                        fill="var(--accent-vermilion)"
-                      />
-                      <g
-                        transform={`translate(${guidedStrokeMeta.info.start.x}, ${guidedStrokeMeta.info.start.y}) rotate(${guidedStrokeMeta.info.angleDeg})`}
-                      >
-                        <path
-                          d="M5,-2.8 L10.5,0 L5,2.8"
-                          fill="none"
-                          stroke="var(--accent-vermilion)"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
+                  {mode === 'guided' && (
+                    <>
+                      <g fill="none" stroke="var(--border-strong)" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.34">
+                        {singleStrokeData.strokes.map((d, i) => (
+                          <path key={`g-base-${i}`} d={d} />
+                        ))}
                       </g>
-                      {guidedStrokeMeta.numberPos && (
-                        <text
-                          x={guidedStrokeMeta.numberPos[0]}
-                          y={guidedStrokeMeta.numberPos[1]}
-                          fontSize="9"
-                          fontWeight="700"
-                          fontFamily="var(--font-mono)"
-                          fill="var(--accent-vermilion)"
-                        >
-                          {guidedStrokeMeta.index + 1}
-                        </text>
+                      {guidedStrokeMeta && !guidedStrokeMeta.allDone && (
+                        <g>
+                          <path
+                            d={guidedStrokeMeta.path}
+                            fill="none"
+                            stroke="var(--accent-indigo)"
+                            strokeWidth="4.4"
+                            strokeDasharray="4 4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            opacity="0.72"
+                          />
+                          <circle cx={guidedStrokeMeta.info.start.x} cy={guidedStrokeMeta.info.start.y} r="3.6" fill="var(--accent-vermilion)" />
+                          <g transform={`translate(${guidedStrokeMeta.info.start.x}, ${guidedStrokeMeta.info.start.y}) rotate(${guidedStrokeMeta.info.angleDeg})`}>
+                            <path d="M5,-2.8 L10.5,0 L5,2.8" fill="none" stroke="var(--accent-vermilion)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </g>
+                          {guidedStrokeMeta.numberPos && (
+                            <text
+                              x={guidedStrokeMeta.numberPos[0]}
+                              y={guidedStrokeMeta.numberPos[1]}
+                              fontSize="9"
+                              fontWeight="700"
+                              fontFamily="var(--font-mono)"
+                              fill="var(--accent-vermilion)"
+                            >
+                              {guidedStrokeMeta.globalIndex + 1}
+                            </text>
+                          )}
+                        </g>
                       )}
+                    </>
+                  )}
+                  {showExampleOverlay && (
+                    <g fill="none" stroke="var(--accent-vermilion)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.48">
+                      {singleStrokeData.strokes.map((d, i) => (
+                        <path key={`ex-${i}`} d={d} />
+                      ))}
                     </g>
                   )}
                 </>
               )}
 
-              {/* Show Example comparison overlay (available in all modes) */}
-              {showExampleOverlay && strokeData && (
-                <g fill="none" stroke="var(--accent-vermilion)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.48">
-                  {strokeData.strokes.map((d, i) => (
-                    <path key={`ex-${i}`} d={d} />
-                  ))}
-                </g>
+              {/* CLASS B: Multi-Glyph KanjiVG (Yōon & Foreign Combos like ぎゃ, ピュ, ファ) */}
+              {isMultiGlyph && allGlyphsHaveKanjiVg && glyphStrokeList[0] && glyphStrokeList[1] && (
+                <>
+                  {mode === 'guided' && (
+                    <>
+                      <g transform="translate(3, 16) scale(0.56)" fill="none" stroke="var(--border-strong)" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.34">
+                        {glyphStrokeList[0].strokes.map((d, i) => (
+                          <path key={`mg0-${i}`} d={d} />
+                        ))}
+                      </g>
+                      <g transform="translate(60, 44) scale(0.41)" fill="none" stroke="var(--border-strong)" strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.34">
+                        {glyphStrokeList[1].strokes.map((d, i) => (
+                          <path key={`mg1-${i}`} d={d} />
+                        ))}
+                      </g>
+                      {guidedStrokeMeta && !guidedStrokeMeta.allDone && (
+                        <g transform={guidedStrokeMeta.glyphIdx === 0 ? 'translate(3, 16) scale(0.56)' : 'translate(60, 44) scale(0.41)'}>
+                          <path
+                            d={guidedStrokeMeta.path}
+                            fill="none"
+                            stroke="var(--accent-indigo)"
+                            strokeWidth="5.2"
+                            strokeDasharray="4 4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            opacity="0.78"
+                          />
+                          <circle cx={guidedStrokeMeta.info.start.x} cy={guidedStrokeMeta.info.start.y} r="4.2" fill="var(--accent-vermilion)" />
+                          {guidedStrokeMeta.numberPos && (
+                            <text
+                              x={guidedStrokeMeta.numberPos[0]}
+                              y={guidedStrokeMeta.numberPos[1]}
+                              fontSize="11"
+                              fontWeight="700"
+                              fontFamily="var(--font-mono)"
+                              fill="var(--accent-vermilion)"
+                            >
+                              {guidedStrokeMeta.globalIndex + 1}
+                            </text>
+                          )}
+                        </g>
+                      )}
+                    </>
+                  )}
+                  {showExampleOverlay && (
+                    <>
+                      <g transform="translate(3, 16) scale(0.56)" fill="none" stroke="var(--accent-vermilion)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity="0.52">
+                        {glyphStrokeList[0].strokes.map((d, i) => (
+                          <path key={`mex0-${i}`} d={d} />
+                        ))}
+                      </g>
+                      <g transform="translate(60, 44) scale(0.41)" fill="none" stroke="var(--accent-vermilion)" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.52">
+                        {glyphStrokeList[1].strokes.map((d, i) => (
+                          <path key={`mex1-${i}`} d={d} />
+                        ))}
+                      </g>
+                    </>
+                  )}
+                </>
+              )}
+
+              {/* CLASS C: Honest Typographic Reference Silhouette for ヴ / ゔ / ヴァ–ヴォ (No fabricated stroke numbers) */}
+              {!allGlyphsHaveKanjiVg && (mode === 'guided' || showExampleOverlay) && (
+                <text
+                  x="54.5"
+                  y="72"
+                  textAnchor="middle"
+                  fontSize={isMultiGlyph ? '42' : '64'}
+                  className="jp-kyokasho"
+                  fill={showExampleOverlay ? 'var(--accent-vermilion)' : 'var(--border-strong)'}
+                  opacity={showExampleOverlay ? '0.38' : '0.26'}
+                >
+                  {currentItem.char}
+                </text>
               )}
             </svg>
 
@@ -493,23 +735,30 @@ export const WritingLabPage: React.FC = () => {
               onPointerMove={handlePointerMove}
               onPointerUp={finishStroke}
               onPointerCancel={finishStroke}
-              aria-label={`Kanvas latihan menulis karakter ${currentItem.romaji}`}
+              aria-label={`Kanvas latihan menulis karakter ${currentItem.char} (${currentItem.romaji})`}
             />
           </div>
 
           {/* Stroke status bar */}
-          <div className="row-between" style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
+          <div className="row-between" style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', flexWrap: 'wrap', gap: 6 }}>
             <span>
-              Goresan ditulis: <strong className="mono">{strokes.length}</strong> /{' '}
-              <strong className="mono">{strokeData?.strokes.length ?? 0}</strong>
+              Goresan ditulis: <strong className="mono">{strokes.length}</strong>
+              {allGlyphsHaveKanjiVg && (
+                <>
+                  {' '}
+                  / <strong className="mono">{expectedTotalStrokes}</strong>
+                </>
+              )}
             </span>
             <span>
               {mode === 'guided' &&
+                allGlyphsHaveKanjiVg &&
                 guidedStrokeMeta &&
                 (guidedStrokeMeta.allDone
                   ? 'Semua goresan selesai ditulis — klik Periksa Tulisan!'
-                  : `Ikuti goresan #${guidedStrokeMeta.index + 1} dari titik merah.`)}
-              {mode === 'practice' && 'Tulis bebas sambil memperhatikan proporsi kotak.'}
+                  : `Ikuti goresan #${guidedStrokeMeta.globalIndex + 1} dari titik merah.`)}
+              {mode === 'guided' && !allGlyphsHaveKanjiVg && 'Ikuti siluet referensi bentuk — tanpa nomor goresan buatan.'}
+              {mode === 'practice' && 'Tulis bebas sambil memperhatikan proporsi dan posisi tanda.'}
               {mode === 'test' && `Tulis ${script === 'hiragana' ? 'Hiragana' : 'Katakana'} untuk bunyi "${currentItem.romaji}".`}
             </span>
           </div>
@@ -524,7 +773,7 @@ export const WritingLabPage: React.FC = () => {
               id="btn-evaluate-writing"
             >
               <CheckCircle2 size={16} aria-hidden="true" />
-              <span>Periksa Tulisan</span>
+              <span>{!isMultiGlyph && singleStrokeData ? 'Periksa Tulisan' : 'Bandingkan & Simpan'}</span>
             </button>
 
             <button
@@ -553,7 +802,7 @@ export const WritingLabPage: React.FC = () => {
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={handleClear}
-              disabled={strokes.length === 0 && !evaluation}
+              disabled={strokes.length === 0 && !evaluation && !selfEval}
             >
               <Eraser size={15} aria-hidden="true" />
               <span>Hapus</span>
@@ -583,7 +832,7 @@ export const WritingLabPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Honest Geometric Writing Feedback Panel */}
+          {/* Class A: Honest Geometric Writing Feedback Panel */}
           {evaluation && (
             <div
               className={`callout ${
@@ -602,9 +851,7 @@ export const WritingLabPage: React.FC = () => {
                     </strong>
                     <div style={{ fontSize: '0.84rem', marginTop: 2 }}>{evaluation.summaryId}</div>
                   </div>
-                  <span className="tag mono">
-                    Posisi tengah: {evaluation.centeringScore}%
-                  </span>
+                  <span className="tag mono">Posisi tengah: {evaluation.centeringScore}%</span>
                 </div>
 
                 {evaluation.strokeDiagnostics.length > 0 && (
@@ -633,6 +880,20 @@ export const WritingLabPage: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Class B & C: Honest Self-Comparison Feedback Panel */}
+          {selfEval && (
+            <div className={`callout ${selfEval.score >= 75 ? 'matcha' : 'amber'}`}>
+              <div className="stack-sm" style={{ width: '100%' }}>
+                <strong style={{ fontSize: '0.98rem' }}>{selfEval.gradeLabel}</strong>
+                <p style={{ fontSize: '0.85rem' }}>{selfEval.summaryId}</p>
+                <div className="row-wrap" style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>
+                  <Info size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
+                  <span>{selfEval.honestNoteId}</span>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Right: Reference Stroke Animator + Character Picker */}
@@ -641,12 +902,12 @@ export const WritingLabPage: React.FC = () => {
           <section className="surface stack-sm">
             <div className="row-between">
               <h3>Contoh Urutan Goresan</h3>
-              {mode === 'test' && !evaluation && !showExampleOverlay && (
+              {mode === 'test' && !evaluation && !selfEval && !showExampleOverlay && (
                 <span className="tag tag-amber">Disembunyikan (Mode Uji)</span>
               )}
             </div>
 
-            {mode === 'test' && !evaluation && !showExampleOverlay ? (
+            {mode === 'test' && !evaluation && !selfEval && !showExampleOverlay ? (
               <div className="surface-subtle stack-sm" style={{ textAlign: 'center', padding: 20 }}>
                 <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
                   Tulis karakter untuk <strong>&ldquo;{currentItem.romaji}&rdquo;</strong> terlebih dahulu, lalu tekan <strong>Periksa Tulisan</strong> atau <strong>Tampilkan Contoh</strong> untuk membandingkan.
@@ -665,42 +926,46 @@ export const WritingLabPage: React.FC = () => {
             )}
           </section>
 
-          {/* Character Selector */}
+          {/* Character Selector with 5 Complete V2.1 Groups */}
           <section className="surface stack-md" aria-label="Pilih karakter untuk dilatih">
-            <div className="row-between" style={{ flexWrap: 'wrap' }}>
-              <div className="segmented">
-                <button
-                  type="button"
-                  className={`segmented-btn${script === 'hiragana' ? ' active' : ''}`}
-                  onClick={() => handleScriptSwitch('hiragana')}
-                >
-                  Hiragana
-                </button>
-                <button
-                  type="button"
-                  className={`segmented-btn${script === 'katakana' ? ' active' : ''}`}
-                  onClick={() => handleScriptSwitch('katakana')}
-                >
-                  Katakana
-                </button>
-              </div>
+            <div className="segmented" style={{ width: '100%' }}>
+              <button
+                type="button"
+                className={`segmented-btn${script === 'hiragana' ? ' active' : ''}`}
+                style={{ flex: 1 }}
+                onClick={() => handleScriptSwitch('hiragana')}
+              >
+                Hiragana
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn${script === 'katakana' ? ' active' : ''}`}
+                style={{ flex: 1 }}
+                onClick={() => handleScriptSwitch('katakana')}
+              >
+                Katakana
+              </button>
+            </div>
 
-              <div className="segmented">
+            <div className="row-wrap" role="tablist" aria-label="Kelompok karakter latihan menulis">
+              {([
+                { id: 'basic' as CharFilter, label: 'Dasar (46)' },
+                { id: 'dakuten' as CharFilter, label: 'Dakuten (20)' },
+                { id: 'handakuten' as CharFilter, label: 'Handakuten (5)' },
+                { id: 'youon' as CharFilter, label: 'Yōon (33)' },
+                { id: 'special' as CharFilter, label: script === 'hiragana' ? 'Khusus (2)' : 'Serapan (18)' },
+              ]).map((tab) => (
                 <button
+                  key={tab.id}
                   type="button"
-                  className={`segmented-btn${charFilter === 'basic' ? ' active' : ''}`}
-                  onClick={() => handleFilterSwitch('basic')}
+                  role="tab"
+                  aria-selected={charFilter === tab.id}
+                  className={`btn btn-sm ${charFilter === tab.id ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => handleFilterSwitch(tab.id)}
                 >
-                  46 Dasar
+                  {tab.label}
                 </button>
-                <button
-                  type="button"
-                  className={`segmented-btn${charFilter === 'dakuten' ? ' active' : ''}`}
-                  onClick={() => handleFilterSwitch('dakuten')}
-                >
-                  Dakuten (25)
-                </button>
-              </div>
+              ))}
             </div>
 
             <div
@@ -723,10 +988,10 @@ export const WritingLabPage: React.FC = () => {
                     style={{ minHeight: 54, padding: '6px 2px' }}
                     onClick={() => selectCharacter(item)}
                   >
-                    <span className="kana-cell-glyph" style={{ fontSize: '1.35rem' }}>
+                    <span className="kana-cell-glyph" style={{ fontSize: item.char.length > 1 ? '1.1rem' : '1.35rem' }}>
                       {item.char}
                     </span>
-                    <span className="kana-cell-romaji" style={{ fontSize: '0.66rem' }}>
+                    <span className="kana-cell-romaji" style={{ fontSize: '0.64rem' }}>
                       {item.romaji}
                     </span>
                   </button>

@@ -10,12 +10,16 @@ interface StrokeOrderPlayerProps {
   showCredit?: boolean;
 }
 
+const SMALL_KANA_SET = new Set(['ゃ', 'ゅ', 'ょ', 'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'っ', 'ャ', 'ュ', 'ョ', 'ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ッ']);
+
 const SingleGlyphStrokeSvg: React.FC<{
   glyph: string;
   size: number;
-  activeStep: number; // -1 = show all finished, 0..N-1 = animate up to activeStep
+  // -1 = all completed, -2 = none drawn yet (ghost only), 0..N-1 = animate up to activeStep
+  activeStep: number;
   showNumbers: boolean;
-}> = ({ glyph, size, activeStep, showNumbers }) => {
+  strokeOffset?: number;
+}> = ({ glyph, size, activeStep, showNumbers, strokeOffset = 0 }) => {
   const data = getStrokeData(glyph);
 
   const strokeMeta = useMemo(() => {
@@ -26,17 +30,21 @@ const SingleGlyphStrokeSvg: React.FC<{
   if (!data) {
     return (
       <div
+        role="img"
+        aria-label={`Referensi bentuk karakter ${glyph} (tanpa data urutan goresan KanjiVG)`}
         style={{
           width: size,
           height: size,
           display: 'grid',
           placeItems: 'center',
-          border: '1px solid var(--border-hairline)',
+          border: '1px dashed var(--border-strong)',
           borderRadius: 10,
           background: 'var(--bg-canvas)',
+          position: 'relative',
+          flexShrink: 0,
         }}
       >
-        <span className="jp-kyokasho" style={{ fontSize: size * 0.55 }}>
+        <span className="jp-kyokasho" style={{ fontSize: size * 0.56, lineHeight: 1 }}>
           {glyph}
         </span>
       </div>
@@ -73,6 +81,7 @@ const SingleGlyphStrokeSvg: React.FC<{
       {/* Rendered strokes up to activeStep */}
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         {data.strokes.map((d, idx) => {
+          if (activeStep === -2) return null;
           const isAll = activeStep === -1;
           const isCompleted = isAll || idx < activeStep;
           const isCurrent = !isAll && idx === activeStep;
@@ -99,7 +108,7 @@ const SingleGlyphStrokeSvg: React.FC<{
         })}
       </g>
 
-      {/* Start point dot & direction chevron for active stroke (or all start dots in static view) */}
+      {/* Start point dot & direction chevron */}
       {strokeMeta.map((meta, idx) => {
         const isCurrent = activeStep === idx;
         const showDot = activeStep === -1 || isCurrent;
@@ -145,7 +154,7 @@ const SingleGlyphStrokeSvg: React.FC<{
               fontFamily="var(--font-mono)"
               fill={isCurrent ? 'var(--accent-vermilion)' : 'var(--ink-muted)'}
             >
-              {idx + 1}
+              {strokeOffset + idx + 1}
             </text>
           );
         })}
@@ -166,9 +175,29 @@ export const StrokeOrderPlayer: React.FC<StrokeOrderPlayerProps> = ({
   compact = false,
   showCredit = true,
 }) => {
-  const glyphs = useMemo(() => Array.from(char), [char]);
-  const primaryData = getStrokeData(glyphs[0]);
-  const totalStrokes = primaryData?.strokes.length ?? 0;
+  const glyphEntries = useMemo(() => {
+    const arr = Array.from(char);
+    let runningOffset = 0;
+    return arr.map((g, index) => {
+      const data = getStrokeData(g);
+      const count = data?.strokes.length ?? 0;
+      const startIndex = runningOffset;
+      runningOffset += count;
+      return {
+        glyph: g,
+        data,
+        count,
+        startIndex,
+        isSmallTrailing: index > 0 && SMALL_KANA_SET.has(g),
+      };
+    });
+  }, [char]);
+
+  const missingGlyphs = glyphEntries.filter((e) => !e.data).map((e) => e.glyph);
+  const allHaveStrokeData = missingGlyphs.length === 0;
+  const totalStrokes = allHaveStrokeData
+    ? glyphEntries.reduce((acc, e) => acc + e.count, 0)
+    : 0;
 
   const [playback, setPlayback] = useState<{ forChar: string; playing: boolean; step: number }>({
     forChar: char,
@@ -215,23 +244,33 @@ export const StrokeOrderPlayer: React.FC<StrokeOrderPlayerProps> = ({
     });
   };
 
-  const glyphSize = glyphs.length > 1 ? Math.round(size * 0.72) : size;
+  const baseGlyphSize = glyphEntries.length > 1 ? Math.round(size * 0.68) : size;
 
   return (
     <div className="stack-sm" style={{ alignItems: compact ? 'flex-start' : 'center' }}>
-      <div className="row-wrap" style={{ justifyContent: 'center' }}>
-        {glyphs.map((g, i) => (
-          <SingleGlyphStrokeSvg
-            key={`${g}-${i}`}
-            glyph={g}
-            size={glyphSize}
-            activeStep={i === 0 ? step : -1}
-            showNumbers={showNumbers}
-          />
-        ))}
+      <div className="row-wrap" style={{ justifyContent: 'center', alignItems: 'flex-end', gap: 8 }}>
+        {glyphEntries.map((entry, idx) => {
+          let localStep = -1;
+          if (step >= 0 && allHaveStrokeData) {
+            if (step < entry.startIndex) localStep = -2;
+            else if (step >= entry.startIndex + entry.count) localStep = -1;
+            else localStep = step - entry.startIndex;
+          }
+          const boxSize = entry.isSmallTrailing ? Math.round(baseGlyphSize * 0.8) : baseGlyphSize;
+          return (
+            <SingleGlyphStrokeSvg
+              key={`${entry.glyph}-${idx}`}
+              glyph={entry.glyph}
+              size={boxSize}
+              activeStep={localStep}
+              showNumbers={showNumbers}
+              strokeOffset={allHaveStrokeData ? entry.startIndex : 0}
+            />
+          );
+        })}
       </div>
 
-      {totalStrokes > 0 && (
+      {totalStrokes > 0 ? (
         <div className="row-wrap" style={{ justifyContent: 'center' }}>
           <button
             type="button"
@@ -255,7 +294,7 @@ export const StrokeOrderPlayer: React.FC<StrokeOrderPlayerProps> = ({
           >
             <ChevronLeft size={14} aria-hidden="true" />
           </button>
-          <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)', minWidth: 64, textAlign: 'center' }}>
+          <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)', minWidth: 68, textAlign: 'center' }}>
             {step === -1 ? `${totalStrokes} goresan` : `${step + 1} / ${totalStrokes}`}
           </span>
           <button
@@ -288,11 +327,15 @@ export const StrokeOrderPlayer: React.FC<StrokeOrderPlayerProps> = ({
             </button>
           )}
         </div>
+      ) : (
+        <p style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)', textAlign: 'center', maxWidth: 280 }}>
+          Data urutan goresan KanjiVG belum tersedia untuk <strong>{missingGlyphs.join(' / ')}</strong>. Referensi bentuk ditampilkan secara jujur tanpa mengarang nomor goresan.
+        </p>
       )}
 
-      {showCredit && (
+      {showCredit && totalStrokes > 0 && (
         <p style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', textAlign: 'center' }}>
-          Titik merah = awal & arah tarikan · Titik hijau = akhir · Data stroke:{' '}
+          Titik merah = awal &amp; arah tarikan · Titik hijau = akhir · Data stroke:{' '}
           <a href="https://kanjivg.tagaini.net" target="_blank" rel="noreferrer">
             KanjiVG
           </a>{' '}

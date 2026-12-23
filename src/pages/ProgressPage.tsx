@@ -7,6 +7,7 @@ import { ALL_KATAKANA, KATAKANA_BASIC } from '../data/katakana';
 import { VOCABULARY_ITEMS } from '../data/vocabulary';
 import { LEARNING_MILESTONES } from '../data/curriculum';
 import { getTroubleCards } from '../services/srs';
+import { computeKanaScriptProgress } from '../services/kanaProgress';
 import { computeStudyStatistics, type StatsRangeFilter } from '../services/timer';
 import { buildActivityHeatmap } from '../services/streak';
 import {
@@ -24,6 +25,15 @@ export const ProgressPage: React.FC = () => {
   useEffect(() => {
     setLastVisited('/progres', 'Progres & Statistik Belajar');
   }, [setLastVisited]);
+
+  const hiraganaProg = useMemo(
+    () => computeKanaScriptProgress('hiragana', state.srsCards),
+    [state.srsCards],
+  );
+  const katakanaProg = useMemo(
+    () => computeKanaScriptProgress('katakana', state.srsCards),
+    [state.srsCards],
+  );
 
   const studyStats = useMemo(
     () => computeStudyStatistics(state.studySessions, range, state.settings.timeZone),
@@ -128,7 +138,7 @@ export const ProgressPage: React.FC = () => {
       allLookup.set(k.id, {
         display: k.char,
         reading: k.romaji,
-        charForWrite: Array.from(k.char)[0],
+        charForWrite: k.char,
       });
     });
     VOCABULARY_ITEMS.forEach((v) => {
@@ -418,6 +428,65 @@ export const ProgressPage: React.FC = () => {
             {analytics.vocabStudied} / {VOCABULARY_ITEMS.length}
           </span>
           <span className="metric-note">{analytics.vocabMastered} dikuasai · {state.totalXp} XP</span>
+        </div>
+      </section>
+
+      {/* Granular V2.1 Hiragana & Katakana Mastery Breakdown */}
+      <section className="surface stack-md" aria-labelledby="granular-kana-heading">
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <div>
+            <h2 id="granular-kana-heading">Rincian Penguasaan Hiragana &amp; Katakana (Mandiri per Variasi)</h2>
+            <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+              Menguasai karakter dasar (mis. か) tidak otomatis menandai variasi dakuten (が) atau handakuten (ぱ) sebagai dikuasai — setiap karakter memiliki kartu FSRS tersendiri.
+            </p>
+          </div>
+          <div className="row-wrap">
+            <Link to="/hiragana?tab=lessons" className="btn btn-secondary btn-sm">
+              Pelajaran Hiragana
+            </Link>
+            <Link to="/katakana?tab=lessons" className="btn btn-secondary btn-sm">
+              Pelajaran Katakana
+            </Link>
+          </div>
+        </div>
+
+        <div className="two-col-grid">
+          {[
+            { title: 'Hiragana (ひらがな)', prog: hiraganaProg, fillCls: '' },
+            { title: 'Katakana (カタカナ)', prog: katakanaProg, fillCls: 'vermilion' },
+          ].map((panel) => (
+            <div key={panel.title} className="surface-subtle stack-sm">
+              <div className="row-between">
+                <h3 style={{ fontSize: '0.96rem' }}>{panel.title}</h3>
+                <span className="mono tag">
+                  Inti: {panel.prog.coreTotal.started}/{panel.prog.coreTotal.total}
+                </span>
+              </div>
+              {[
+                { label: 'Basic Kana (46 Dasar)', stat: panel.prog.basic },
+                { label: 'Dakuten (゛ · 20 Karakter)', stat: panel.prog.dakuten },
+                { label: 'Handakuten (゜ · 5 Karakter)', stat: panel.prog.handakuten },
+                { label: 'Yōon Dasar (21 Kombinasi)', stat: panel.prog.youonBasic },
+                { label: 'Voiced & Semi-Voiced Yōon (12)', stat: panel.prog.voicedYouon },
+                { label: 'Kana Lanjutan / Asing (Opsional)', stat: panel.prog.advanced },
+              ].map((row) => (
+                <div key={row.label} className="stack-sm" style={{ gap: 3 }}>
+                  <div className="row-between" style={{ fontSize: '0.8rem' }}>
+                    <span>{row.label}</span>
+                    <span className="mono" style={{ color: 'var(--ink-secondary)' }}>
+                      Aktif {row.stat.started}/{row.stat.total} · Dikuasai {row.stat.mastered}
+                    </span>
+                  </div>
+                  <div className="progress-track" style={{ height: 6 }}>
+                    <div
+                      className={`progress-fill ${panel.fillCls}`}
+                      style={{ width: `${row.stat.percentStarted}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </section>
 

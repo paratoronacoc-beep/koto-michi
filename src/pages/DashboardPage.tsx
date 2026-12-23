@@ -21,23 +21,33 @@ import { CULTURE_SIMULATIONS, CULTURE_TOPICS } from '../data/culture';
 import { DIALOGUE_SCENARIOS } from '../data/conversation';
 import { GRAMMAR_POINTS } from '../data/grammar';
 import { buildActivityHeatmap } from '../services/streak';
+import { computeKanaScriptProgress } from '../services/kanaProgress';
 import { formatDateKeyId, formatDurationId } from '../services/dateUtils';
 import { ActivityHeatmap } from '../components/ActivityHeatmap';
 
 export const DashboardPage: React.FC = () => {
   const { state, dueCards, todayActivity, streakSummary, streakAchievements } = useApp();
 
+  const hiraganaProg = useMemo(
+    () => computeKanaScriptProgress('hiragana', state.srsCards),
+    [state.srsCards],
+  );
+  const katakanaProg = useMemo(
+    () => computeKanaScriptProgress('katakana', state.srsCards),
+    [state.srsCards],
+  );
+
   const stats = useMemo(() => {
-    const hStarted = HIRAGANA_BASIC.filter((k) => Boolean(state.srsCards[k.id])).length;
-    const hMastered = HIRAGANA_BASIC.filter((k) => state.srsCards[k.id]?.mastery === 'mastered').length;
-    const kStarted = KATAKANA_BASIC.filter((k) => Boolean(state.srsCards[k.id])).length;
-    const kMastered = KATAKANA_BASIC.filter((k) => state.srsCards[k.id]?.mastery === 'mastered').length;
+    const hStarted = hiraganaProg.basic.started;
+    const hMastered = hiraganaProg.coreTotal.mastered;
+    const kStarted = katakanaProg.basic.started;
+    const kMastered = katakanaProg.coreTotal.mastered;
     const vocabStudied = VOCABULARY_ITEMS.filter((v) => Boolean(state.srsCards[v.id])).length;
     const writtenCount = Object.keys(state.writingStats).length;
     const cultureDone = Object.keys(state.completedCultureQuizzes).length;
     const simsDone = Object.keys(state.completedCultureScenarios).length;
     return { hStarted, hMastered, kStarted, kMastered, vocabStudied, writtenCount, cultureDone, simsDone };
-  }, [state]);
+  }, [state, hiraganaProg, katakanaProg]);
 
   const heatmapDays = useMemo(
     () =>
@@ -402,16 +412,60 @@ export const DashboardPage: React.FC = () => {
 
           {/* Workbook-style Kana Mastery Ledger */}
           <section className="surface stack-md" aria-labelledby="ledger-heading">
-            <div className="row-between">
+            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
               <div>
-                <h2 id="ledger-heading">Peta Kemajuan Baris Hiragana &amp; Katakana</h2>
+                <h2 id="ledger-heading">Peta Kemajuan Sistem Kana Lengkap</h2>
                 <p style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)', marginTop: 2 }}>
-                  Pantau baris karakter mana yang sudah dipelajari dan mana yang perlu disentuh berikutnya.
+                  Setiap variasi (Dasar, Dakuten ゛, Handakuten ゜, Yōon, dan Lanjutan) dilacak secara mandiri di FSRS.
                 </p>
               </div>
-              <Link to="/progres" className="btn btn-ghost btn-sm">
-                Detail Analitik
-              </Link>
+              <div className="row-wrap">
+                <Link to="/hiragana?tab=lessons" className="btn btn-secondary btn-sm">
+                  9 Pelajaran Hiragana
+                </Link>
+                <Link to="/katakana?tab=lessons" className="btn btn-secondary btn-sm">
+                  9 Pelajaran Katakana
+                </Link>
+              </div>
+            </div>
+
+            {/* Granular V2.1 Mastery Matrix: Hiragana & Katakana */}
+            <div className="two-col-grid">
+              {[
+                { label: 'Hiragana (ひらがな)', prog: hiraganaProg, fillCls: '', route: '/hiragana' },
+                { label: 'Katakana (カタカナ)', prog: katakanaProg, fillCls: 'vermilion', route: '/katakana' },
+              ].map((s) => (
+                <div key={s.label} className="surface-subtle stack-sm">
+                  <div className="row-between">
+                    <strong style={{ fontSize: '0.88rem' }}>{s.label}</strong>
+                    <Link to={s.route} style={{ fontSize: '0.75rem', fontWeight: 700 }}>
+                      Buka →
+                    </Link>
+                  </div>
+                  {[
+                    { name: '46 Dasar', stat: s.prog.basic },
+                    { name: 'Dakuten (゛)', stat: s.prog.dakuten },
+                    { name: 'Handakuten (゜)', stat: s.prog.handakuten },
+                    { name: 'Yōon & Voiced', stat: s.prog.youonAllStandard },
+                    { name: 'Lanjutan (Ops.)', stat: s.prog.advanced },
+                  ].map((g) => (
+                    <div key={g.name} style={{ display: 'grid', gap: 3 }}>
+                      <div className="row-between" style={{ fontSize: '0.75rem' }}>
+                        <span>{g.name}</span>
+                        <span className="mono" style={{ color: 'var(--ink-secondary)' }}>
+                          {g.stat.started}/{g.stat.total} ({g.stat.mastered}★)
+                        </span>
+                      </div>
+                      <div className="progress-track" style={{ height: 5 }}>
+                        <div
+                          className={`progress-fill ${s.fillCls}`}
+                          style={{ width: `${g.stat.percentStarted}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
 
             <div style={{ overflowX: 'auto', maxWidth: '100%' }}>

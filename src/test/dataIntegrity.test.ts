@@ -42,9 +42,10 @@ describe('Kana Curriculum Integrity Audit (V1 Regression)', () => {
     expect(uniqueIds.size).toBe(ALL_HIRAGANA.length);
   });
 
-  it('covers all 25 Dakuten/Handakuten Hiragana and 33 Youon Hiragana', () => {
+  it('covers all 25 Dakuten/Handakuten Hiragana and 36 Youon Hiragana (33 standard + 3 rare D-row)', () => {
     expect(HIRAGANA_DAKUTEN).toHaveLength(25);
-    expect(HIRAGANA_YOUON).toHaveLength(33);
+    expect(HIRAGANA_YOUON).toHaveLength(36);
+    expect(HIRAGANA_YOUON.filter((i) => !i.isRare)).toHaveLength(33);
     for (const item of ALL_HIRAGANA) {
       expect(item.pronunciationId.length).toBeGreaterThan(5);
       expect(item.exampleWord.kana.length).toBeGreaterThan(0);
@@ -60,9 +61,10 @@ describe('Kana Curriculum Integrity Audit (V1 Regression)', () => {
     expect(uniqueIds.size).toBe(ALL_KATAKANA.length);
   });
 
-  it('covers all 25 Dakuten/Handakuten Katakana, Youon, and key loanwords', () => {
+  it('covers all 25 Dakuten/Handakuten Katakana, 36 Youon, and key loanwords', () => {
     expect(KATAKANA_DAKUTEN).toHaveLength(25);
-    expect(KATAKANA_YOUON.length).toBeGreaterThanOrEqual(15);
+    expect(KATAKANA_YOUON).toHaveLength(36);
+    expect(KATAKANA_YOUON.filter((i) => !i.isRare)).toHaveLength(33);
     const loanWords = KATAKANA_LOANWORDS.map((w) => w.japanese);
     expect(loanWords).toEqual(
       expect.arrayContaining(['コーヒー', 'テレビ', 'コンピューター', 'アイスクリーム', 'スマートフォン']),

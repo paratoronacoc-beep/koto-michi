@@ -1,6 +1,24 @@
 import type { KanaItem, SoundRule } from '../types';
 
-export const HIRAGANA_BASIC: KanaItem[] = [
+const BASIC_COUNTERPARTS: Record<string, string> = {
+  あ: 'ア', い: 'イ', う: 'ウ', え: 'エ', お: 'オ',
+  か: 'カ', き: 'キ', く: 'ク', け: 'ケ', こ: 'コ',
+  さ: 'サ', し: 'シ', す: 'ス', せ: 'セ', そ: 'ソ',
+  た: 'タ', ち: 'チ', つ: 'ツ', て: 'テ', と: 'ト',
+  な: 'ナ', に: 'ニ', ぬ: 'ヌ', ね: 'ネ', の: 'ノ',
+  は: 'ハ', ひ: 'ヒ', ふ: 'フ', へ: 'ヘ', ほ: 'ホ',
+  ま: 'マ', み: 'ミ', む: 'ム', め: 'メ', も: 'モ',
+  や: 'ヤ', ゆ: 'ユ', よ: 'ヨ',
+  ら: 'ラ', り: 'リ', る: 'ル', れ: 'レ', ろ: 'ロ',
+  わ: 'ワ', を: 'ヲ', ん: 'ン',
+};
+
+const ROW_SOUND_GROUP: Record<string, string> = {
+  a: 'a', ka: 'k', sa: 's', ta: 't', na: 'n',
+  ha: 'h', ma: 'm', ya: 'y', ra: 'r', wa: 'w',
+};
+
+const RAW_HIRAGANA_BASIC: KanaItem[] = [
   // Unit 1: Vokal (あ-お)
   {
     id: 'h-a', char: 'あ', romaji: 'a', script: 'hiragana', group: 'basic', row: 'a', rowLabel: 'Vokal (あ–お)', unitOrder: 1,
@@ -343,93 +361,334 @@ export const HIRAGANA_BASIC: KanaItem[] = [
   },
 ];
 
+export const HIRAGANA_BASIC: KanaItem[] = RAW_HIRAGANA_BASIC.map((item) => ({
+  ...item,
+  modification: 'none',
+  soundGroup: item.char === 'ん' ? 'n-mora' : (ROW_SOUND_GROUP[item.row] ?? item.row),
+  level: 'beginner',
+  counterpart: BASIC_COUNTERPARTS[item.char],
+}));
+
+// =========================================================================
+// PHASE 2 — HIRAGANA DAKUTEN (20 Karakter: Baris G, Z, D, B)
+// =========================================================================
+export const HIRAGANA_DAKUTEN_ONLY: KanaItem[] = [
+  // G-row (K + ゛)
+  {
+    id: 'h-ga', char: 'が', romaji: 'ga', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11,
+    baseCharacter: 'か', baseRomaji: 'ka', modification: 'dakuten', soundGroup: 'g', level: 'beginner', counterpart: 'ガ',
+    pronunciationId: 'か + dakuten (゛) → bunyi bersuara "ga" (seperti "garam").',
+    mnemonicId: 'か (ka) diberi dua goresan pendek dakuten di kanan atas → "ga".',
+    exampleWord: { japanese: 'がくせい', kana: 'がくせい', romaji: 'gakusei', meaningId: 'pelajar / mahasiswa' },
+    confusableWith: ['か'],
+  },
+  {
+    id: 'h-gi', char: 'ぎ', romaji: 'gi', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11,
+    baseCharacter: 'き', baseRomaji: 'ki', modification: 'dakuten', soundGroup: 'g', level: 'beginner', counterpart: 'ギ',
+    pronunciationId: 'き + dakuten (゛) → "gi" (seperti "gigi").',
+    mnemonicId: 'き (ki) + tanda ゛ di kanan atas → "gi".',
+    exampleWord: { japanese: 'ぎんこう', kana: 'ぎんこう', romaji: 'ginkō', meaningId: 'bank' },
+    confusableWith: ['き', 'ざ'],
+  },
+  {
+    id: 'h-gu', char: 'ぐ', romaji: 'gu', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11,
+    baseCharacter: 'く', baseRomaji: 'ku', modification: 'dakuten', soundGroup: 'g', level: 'beginner', counterpart: 'グ',
+    pronunciationId: 'く + dakuten (゛) → "gu" (seperti "guru").',
+    mnemonicId: 'く (ku) + tanda ゛ di kanan atas → "gu".',
+    exampleWord: { japanese: 'ぐあい', kana: 'ぐあい', romaji: 'guai', meaningId: 'kondisi tubuh' },
+    confusableWith: ['く'],
+  },
+  {
+    id: 'h-ge', char: 'げ', romaji: 'ge', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11,
+    baseCharacter: 'け', baseRomaji: 'ke', modification: 'dakuten', soundGroup: 'g', level: 'beginner', counterpart: 'ゲ',
+    pronunciationId: 'け + dakuten (゛) → "ge" (vokal e tegas).',
+    mnemonicId: 'け (ke) + tanda ゛ di kanan atas → "ge".',
+    exampleWord: { japanese: 'げんき', kana: 'げんき', romaji: 'genki', meaningId: 'sehat / bersemangat' },
+    confusableWith: ['け', 'ば'],
+  },
+  {
+    id: 'h-go', char: 'ご', romaji: 'go', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11,
+    baseCharacter: 'こ', baseRomaji: 'ko', modification: 'dakuten', soundGroup: 'g', level: 'beginner', counterpart: 'ゴ',
+    pronunciationId: 'こ + dakuten (゛) → "go" (seperti "goreng").',
+    mnemonicId: 'こ (ko) + tanda ゛ di kanan atas → "go".',
+    exampleWord: { japanese: 'ごはん', kana: 'ごはん', romaji: 'gohan', meaningId: 'nasi / makanan' },
+    confusableWith: ['こ'],
+  },
+
+  // Z-row (S + ゛)
+  {
+    id: 'h-za', char: 'ざ', romaji: 'za', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12,
+    baseCharacter: 'さ', baseRomaji: 'sa', modification: 'dakuten', soundGroup: 'z', level: 'beginner', counterpart: 'ザ',
+    pronunciationId: 'さ + dakuten (゛) → "za" dengan getaran ringan.',
+    mnemonicId: 'さ (sa) + tanda ゛ → "za".',
+    exampleWord: { japanese: 'ざっし', kana: 'ざっし', romaji: 'zasshi', meaningId: 'majalah' },
+    confusableWith: ['さ', 'ぎ'],
+  },
+  {
+    id: 'h-ji', char: 'じ', romaji: 'ji', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12,
+    baseCharacter: 'し', baseRomaji: 'shi', modification: 'dakuten', soundGroup: 'z', level: 'beginner', counterpart: 'ジ',
+    pronunciationId: 'し + dakuten (゛) → dibaca "ji" seperti "jika" (bukan "zi"). Ini ejaan standar utama untuk bunyi "ji".',
+    mnemonicId: 'し (shi) + tanda ゛ → "ji" (dipakai pada hampir semua kata berbunyi ji).',
+    exampleWord: { japanese: 'じかん', kana: 'じかん', romaji: 'jikan', meaningId: 'waktu' },
+    confusableWith: ['し', 'ぢ'],
+    notesId: 'じ adalah karakter utama untuk bunyi "ji". Bandingkan dengan ぢ yang hanya muncul pada kata berimbuhan/pengulangan dari ち (mis. ちぢむ).',
+  },
+  {
+    id: 'h-zu', char: 'ず', romaji: 'zu', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12,
+    baseCharacter: 'す', baseRomaji: 'su', modification: 'dakuten', soundGroup: 'z', level: 'beginner', counterpart: 'ズ',
+    pronunciationId: 'す + dakuten (゛) → "zu" (suara z lembut). Ejaan standar utama untuk bunyi "zu".',
+    mnemonicId: 'す (su) + tanda ゛ → "zu".',
+    exampleWord: { japanese: 'ちず', kana: 'ちず', romaji: 'chizu', meaningId: 'peta' },
+    confusableWith: ['す', 'づ'],
+    notesId: 'ず adalah karakter utama untuk bunyi "zu" (mis. みず, ちず). Bandingkan dengan づ pada kata turunan つ (mis. つづく).',
+  },
+  {
+    id: 'h-ze', char: 'ぜ', romaji: 'ze', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12,
+    baseCharacter: 'せ', baseRomaji: 'se', modification: 'dakuten', soundGroup: 'z', level: 'beginner', counterpart: 'ゼ',
+    pronunciationId: 'せ + dakuten (゛) → "ze" (e tegas).',
+    mnemonicId: 'せ (se) + tanda ゛ → "ze".',
+    exampleWord: { japanese: 'かぜ', kana: 'かぜ', romaji: 'kaze', meaningId: 'angin / masuk angin' },
+    confusableWith: ['せ'],
+  },
+  {
+    id: 'h-zo', char: 'ぞ', romaji: 'zo', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12,
+    baseCharacter: 'そ', baseRomaji: 'so', modification: 'dakuten', soundGroup: 'z', level: 'beginner', counterpart: 'ゾ',
+    pronunciationId: 'そ + dakuten (゛) → "zo".',
+    mnemonicId: 'そ (so) + tanda ゛ → "zo".',
+    exampleWord: { japanese: 'かぞく', kana: 'かぞく', romaji: 'kazoku', meaningId: 'keluarga' },
+    confusableWith: ['そ'],
+  },
+
+  // D-row (T + ゛)
+  {
+    id: 'h-da', char: 'だ', romaji: 'da', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13,
+    baseCharacter: 'た', baseRomaji: 'ta', modification: 'dakuten', soundGroup: 'd', level: 'beginner', counterpart: 'ダ',
+    pronunciationId: 'た + dakuten (゛) → "da" (seperti "datang").',
+    mnemonicId: 'た (ta) + tanda ゛ → "da".',
+    exampleWord: { japanese: 'だいがく', kana: 'だいがく', romaji: 'daigaku', meaningId: 'universitas' },
+    confusableWith: ['た'],
+  },
+  {
+    id: 'h-di', char: 'ぢ', romaji: 'ji (di)', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13,
+    baseCharacter: 'ち', baseRomaji: 'chi', modification: 'dakuten', soundGroup: 'd', level: 'intermediate', counterpart: 'ヂ',
+    pronunciationId: 'ち + dakuten (゛) → dalam romanisasi Hepburn ditulis "ji", dan dalam bahasa Jepang standar modern bunyinya umumnya tidak dibedakan dari じ.',
+    mnemonicId: 'ち (chi) + tanda ゛ → ぢ (ketik "di" pada keyboard romaji).',
+    exampleWord: { japanese: 'ちぢむ', kana: 'ちぢむ', romaji: 'chijimu', meaningId: 'menyusut / mengecil' },
+    confusableWith: ['ち', 'じ'],
+    notesId: 'PENTING: Meski bunyinya dalam bahasa standar modern sama dengan じ ("ji"), ejaannya TIDAK boleh saling menggantikan secara bebas. ぢ wajib dipakai pada kata pengulangan bunyi ち seperti ちぢむ (menyusut) atau kata majemuk dari ち seperti はなぢ (mimisan).',
+  },
+  {
+    id: 'h-du', char: 'づ', romaji: 'zu (du)', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13,
+    baseCharacter: 'つ', baseRomaji: 'tsu', modification: 'dakuten', soundGroup: 'd', level: 'intermediate', counterpart: 'ヅ',
+    pronunciationId: 'つ + dakuten (゛) → dalam romanisasi Hepburn ditulis "zu", dan dalam bahasa Jepang standar modern bunyinya umumnya tidak dibedakan dari ず.',
+    mnemonicId: 'つ (tsu) + tanda ゛ → づ (ketik "du" pada keyboard romaji).',
+    exampleWord: { japanese: 'つづく', kana: 'つづく', romaji: 'tsuzuku', meaningId: 'berlanjut / bersambung' },
+    confusableWith: ['つ', 'ず'],
+    notesId: 'PENTING: Meski bunyinya sama dengan ず ("zu"), ejaan づ TIDAK boleh diganti sembarangan dengan ず. Wajib dipakai pada kata pengulangan bunyi つ seperti つづく (berlanjut) atau kata majemuk seperti みかづき (bulan sabit).',
+  },
+  {
+    id: 'h-de', char: 'で', romaji: 'de', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13,
+    baseCharacter: 'て', baseRomaji: 'te', modification: 'dakuten', soundGroup: 'd', level: 'beginner', counterpart: 'デ',
+    pronunciationId: 'て + dakuten (゛) → "de" (seperti "desa").',
+    mnemonicId: 'て (te) + tanda ゛ → "de". Juga dipakai sebagai partikel tempat/alat (でんしゃで).',
+    exampleWord: { japanese: 'でんしゃ', kana: 'でんしゃ', romaji: 'densha', meaningId: 'kereta listrik' },
+    confusableWith: ['て'],
+  },
+  {
+    id: 'h-do', char: 'ど', romaji: 'do', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13,
+    baseCharacter: 'と', baseRomaji: 'to', modification: 'dakuten', soundGroup: 'd', level: 'beginner', counterpart: 'ド',
+    pronunciationId: 'と + dakuten (゛) → "do" (seperti "doa").',
+    mnemonicId: 'と (to) + tanda ゛ → "do".',
+    exampleWord: { japanese: 'どこ', kana: 'どこ', romaji: 'doko', meaningId: 'di mana' },
+    confusableWith: ['と'],
+  },
+
+  // B-row (H + ゛)
+  {
+    id: 'h-ba', char: 'ば', romaji: 'ba', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14,
+    baseCharacter: 'は', baseRomaji: 'ha', modification: 'dakuten', soundGroup: 'b', level: 'beginner', counterpart: 'バ',
+    pronunciationId: 'は + dakuten (゛) → "ba". Bandingkan tiga tingkat: は (ha) — ば (ba) — ぱ (pa).',
+    mnemonicId: 'は (ha) + dua garis ゛ → "ba".',
+    exampleWord: { japanese: 'かばん', kana: 'かばん', romaji: 'kaban', meaningId: 'tas' },
+    confusableWith: ['は', 'ぱ', 'ぼ'],
+  },
+  {
+    id: 'h-bi', char: 'び', romaji: 'bi', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14,
+    baseCharacter: 'ひ', baseRomaji: 'hi', modification: 'dakuten', soundGroup: 'b', level: 'beginner', counterpart: 'ビ',
+    pronunciationId: 'ひ + dakuten (゛) → "bi". Bandingkan: ひ (hi) — び (bi) — ぴ (pi).',
+    mnemonicId: 'ひ (hi) + dua garis ゛ → "bi".',
+    exampleWord: { japanese: 'びょういん', kana: 'びょういん', romaji: 'byōin', meaningId: 'rumah sakit' },
+    confusableWith: ['ひ', 'ぴ'],
+  },
+  {
+    id: 'h-bu', char: 'ぶ', romaji: 'bu', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14,
+    baseCharacter: 'ふ', baseRomaji: 'fu', modification: 'dakuten', soundGroup: 'b', level: 'beginner', counterpart: 'ブ',
+    pronunciationId: 'ふ + dakuten (゛) → "bu". Bandingkan: ふ (fu) — ぶ (bu) — ぷ (pu).',
+    mnemonicId: 'ふ (fu) + dua garis ゛ → "bu".',
+    exampleWord: { japanese: 'しんぶん', kana: 'しんぶん', romaji: 'shinbun', meaningId: 'koran' },
+    confusableWith: ['ふ', 'ぷ'],
+  },
+  {
+    id: 'h-be', char: 'べ', romaji: 'be', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14,
+    baseCharacter: 'へ', baseRomaji: 'he', modification: 'dakuten', soundGroup: 'b', level: 'beginner', counterpart: 'ベ',
+    pronunciationId: 'へ + dakuten (゛) → "be". Bandingkan: へ (he) — べ (be) — ぺ (pe).',
+    mnemonicId: 'へ (he) + dua garis ゛ → "be".',
+    exampleWord: { japanese: 'べんきょう', kana: 'べんきょう', romaji: 'benkyō', meaningId: 'belajar' },
+    confusableWith: ['へ', 'ぺ'],
+  },
+  {
+    id: 'h-bo', char: 'ぼ', romaji: 'bo', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14,
+    baseCharacter: 'ほ', baseRomaji: 'ho', modification: 'dakuten', soundGroup: 'b', level: 'beginner', counterpart: 'ボ',
+    pronunciationId: 'ほ + dakuten (゛) → "bo". Bandingkan: ほ (ho) — ぼ (bo) — ぽ (po).',
+    mnemonicId: 'ほ (ho) + dua garis ゛ → "bo".',
+    exampleWord: { japanese: 'ぼうし', kana: 'ぼうし', romaji: 'bōshi', meaningId: 'topi' },
+    confusableWith: ['ほ', 'ぽ', 'ば'],
+  },
+];
+
+// =========================================================================
+// PHASE 3 — HIRAGANA HANDAKUTEN (5 Karakter: Baris P)
+// =========================================================================
+export const HIRAGANA_HANDAKUTEN: KanaItem[] = [
+  {
+    id: 'h-pa', char: 'ぱ', romaji: 'pa', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15,
+    baseCharacter: 'は', baseRomaji: 'ha', modification: 'handakuten', soundGroup: 'p', level: 'beginner', counterpart: 'パ',
+    pronunciationId: 'は + handakuten / maru (゜ lingkaran kecil) → "pa". Bandingkan: は (ha) — ば (ba) — ぱ (pa).',
+    mnemonicId: 'Lingkaran kecil (゜) HANYA berlaku untuk baris H dan mengubah bunyi menjadi "p".',
+    exampleWord: { japanese: 'しんぱい', kana: 'しんぱい', romaji: 'shinpai', meaningId: 'khawatir' },
+    confusableWith: ['は', 'ば', 'ぽ'],
+  },
+  {
+    id: 'h-pi', char: 'ぴ', romaji: 'pi', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15,
+    baseCharacter: 'ひ', baseRomaji: 'hi', modification: 'handakuten', soundGroup: 'p', level: 'beginner', counterpart: 'ピ',
+    pronunciationId: 'ひ + handakuten (゜) → "pi". Bandingkan: ひ (hi) — び (bi) — ぴ (pi).',
+    mnemonicId: 'ひ (hi) + lingkaran kecil ゜ di kanan atas → "pi".',
+    exampleWord: { japanese: 'えんぴつ', kana: 'えんぴつ', romaji: 'enpitsu', meaningId: 'pensil' },
+    confusableWith: ['ひ', 'び'],
+  },
+  {
+    id: 'h-pu', char: 'ぷ', romaji: 'pu', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15,
+    baseCharacter: 'ふ', baseRomaji: 'fu', modification: 'handakuten', soundGroup: 'p', level: 'beginner', counterpart: 'プ',
+    pronunciationId: 'ふ + handakuten (゜) → "pu". Bandingkan: ふ (fu) — ぶ (bu) — ぷ (pu).',
+    mnemonicId: 'ふ (fu) + lingkaran kecil ゜ di kanan atas → "pu".',
+    exampleWord: { japanese: 'きっぷ', kana: 'きっぷ', romaji: 'kippu', meaningId: 'tiket' },
+    confusableWith: ['ふ', 'ぶ'],
+  },
+  {
+    id: 'h-pe', char: 'ぺ', romaji: 'pe', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15,
+    baseCharacter: 'へ', baseRomaji: 'he', modification: 'handakuten', soundGroup: 'p', level: 'beginner', counterpart: 'ペ',
+    pronunciationId: 'へ + handakuten (゜) → "pe". Bandingkan: へ (he) — べ (be) — ぺ (pe).',
+    mnemonicId: 'へ (he) + lingkaran kecil ゜ di kanan atas → "pe".',
+    exampleWord: { japanese: 'ぺこぺこ', kana: 'ぺこぺこ', romaji: 'pekopeko', meaningId: 'sangat lapar (onomatope)' },
+    confusableWith: ['へ', 'べ'],
+  },
+  {
+    id: 'h-po', char: 'ぽ', romaji: 'po', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15,
+    baseCharacter: 'ほ', baseRomaji: 'ho', modification: 'handakuten', soundGroup: 'p', level: 'beginner', counterpart: 'ポ',
+    pronunciationId: 'ほ + handakuten (゜) → "po". Bandingkan: ほ (ho) — ぼ (bo) — ぽ (po).',
+    mnemonicId: 'ほ (ho) + lingkaran kecil ゜ di kanan atas → "po".',
+    exampleWord: { japanese: 'さんぽ', kana: 'さんぽ', romaji: 'sanpo', meaningId: 'jalan-jalan santai' },
+    confusableWith: ['ほ', 'ぼ', 'ぱ'],
+  },
+];
+
+// Preserved combined 25-character export for backwards compatibility
 export const HIRAGANA_DAKUTEN: KanaItem[] = [
-  // Ga-row
-  { id: 'h-ga', char: 'が', romaji: 'ga', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11, pronunciationId: 'か + dakuten (゛) → bunyi "ga" (seperti "garam").', mnemonicId: 'か (ka) diberi tanda kutip ganda (dakuten) menjadi bersuara "ga".', exampleWord: { japanese: 'がくせい', kana: 'がくせい', romaji: 'gakusei', meaningId: 'pelajar / mahasiswa' } },
-  { id: 'h-gi', char: 'ぎ', romaji: 'gi', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11, pronunciationId: 'き + dakuten → "gi" (seperti "gigi").', mnemonicId: 'き (ki) + ゛ → gi.', exampleWord: { japanese: 'ぎんこう', kana: 'ぎんこう', romaji: 'ginkō', meaningId: 'bank' } },
-  { id: 'h-gu', char: 'ぐ', romaji: 'gu', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11, pronunciationId: 'く + dakuten → "gu" (seperti "guru").', mnemonicId: 'く (ku) + ゛ → gu.', exampleWord: { japanese: 'ぐあい', kana: 'ぐあい', romaji: 'guai', meaningId: 'kondisi tubuh' } },
-  { id: 'h-ge', char: 'げ', romaji: 'ge', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11, pronunciationId: 'け + dakuten → "ge" (e tegas).', mnemonicId: 'け (ke) + ゛ → ge.', exampleWord: { japanese: 'げんき', kana: 'げんき', romaji: 'genki', meaningId: 'sehat / bersemangat' } },
-  { id: 'h-go', char: 'ご', romaji: 'go', script: 'hiragana', group: 'dakuten', row: 'ga', rowLabel: 'Baris G (が–ご)', unitOrder: 11, pronunciationId: 'こ + dakuten → "go" (seperti "goreng").', mnemonicId: 'こ (ko) + ゛ → go.', exampleWord: { japanese: 'ごはん', kana: 'ごはん', romaji: 'gohan', meaningId: 'nasi / makanan' } },
+  ...HIRAGANA_DAKUTEN_ONLY,
+  ...HIRAGANA_HANDAKUTEN,
+];
 
-  // Za-row
-  { id: 'h-za', char: 'ざ', romaji: 'za', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12, pronunciationId: 'さ + dakuten → "za" dengan getaran ringan.', mnemonicId: 'さ (sa) + ゛ → za.', exampleWord: { japanese: 'ざっし', kana: 'ざっし', romaji: 'zasshi', meaningId: 'majalah' } },
-  { id: 'h-ji', char: 'じ', romaji: 'ji', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12, pronunciationId: 'し + dakuten → dibaca "ji" seperti "jika" (bukan "zi").', mnemonicId: 'し (shi) + ゛ → ji (paling umum dipakai untuk bunyi ji).', exampleWord: { japanese: 'じかん', kana: 'じかん', romaji: 'jikan', meaningId: 'waktu' } },
-  { id: 'h-zu', char: 'ず', romaji: 'zu', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12, pronunciationId: 'す + dakuten → "zu" (suara z lembut).', mnemonicId: 'す (su) + ゛ → zu (paling umum dipakai untuk bunyi zu).', exampleWord: { japanese: 'ちず', kana: 'ちず', romaji: 'chizu', meaningId: 'peta' } },
-  { id: 'h-ze', char: 'ぜ', romaji: 'ze', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12, pronunciationId: 'せ + dakuten → "ze".', mnemonicId: 'せ (se) + ゛ → ze.', exampleWord: { japanese: 'ぜろ', kana: 'ぜろ', romaji: 'zero', meaningId: 'nol' } },
-  { id: 'h-zo', char: 'ぞ', romaji: 'zo', script: 'hiragana', group: 'dakuten', row: 'za', rowLabel: 'Baris Z (ざ–ぞ)', unitOrder: 12, pronunciationId: 'そ + dakuten → "zo".', mnemonicId: 'そ (so) + ゛ → zo.', exampleWord: { japanese: 'かぞく', kana: 'かぞく', romaji: 'kazoku', meaningId: 'keluarga' } },
+// =========================================================================
+// PHASE 5 — HIRAGANA YŌON (21 Dasar + 12 Voiced/Semi-Voiced + 3 Rare D-Row)
+// =========================================================================
+export const HIRAGANA_YOUON_BASIC: KanaItem[] = [
+  { id: 'h-kya', char: 'きゃ', romaji: 'kya', script: 'hiragana', group: 'youon', row: 'kya', rowLabel: 'Yōon K (きゃ–きょ)', unitOrder: 16, baseCharacter: 'き', baseRomaji: 'ki', modification: 'youon', soundGroup: 'ky', level: 'intermediate', counterpart: 'キャ', pronunciationId: 'き + ゃ kecil menyatu dalam 1 ketukan: "kya" (bukan "ki-ya").', mnemonicId: 'Perhatikan ukuran ゃ kecil — bandingkan きゃ (kya, 1 ketukan) vs きや (kiya, 2 ketukan).', exampleWord: { japanese: 'おきゃくさん', kana: 'おきゃくさん', romaji: 'okyakusan', meaningId: 'tamu / pelanggan' }, confusableWith: ['きや', 'ぎゃ'] },
+  { id: 'h-kyu', char: 'きゅ', romaji: 'kyu', script: 'hiragana', group: 'youon', row: 'kya', rowLabel: 'Yōon K (きゃ–きょ)', unitOrder: 16, baseCharacter: 'き', baseRomaji: 'ki', modification: 'youon', soundGroup: 'ky', level: 'intermediate', counterpart: 'キュ', pronunciationId: 'き + ゅ kecil menyatu: "kyu".', mnemonicId: '1 ketukan cepat: kyu.', exampleWord: { japanese: 'きゅう', kana: 'きゅう', romaji: 'kyū', meaningId: 'sembilan (9)' }, confusableWith: ['きゆ', 'ぎゅ'] },
+  { id: 'h-kyo', char: 'きょ', romaji: 'kyo', script: 'hiragana', group: 'youon', row: 'kya', rowLabel: 'Yōon K (きゃ–きょ)', unitOrder: 16, baseCharacter: 'き', baseRomaji: 'ki', modification: 'youon', soundGroup: 'ky', level: 'intermediate', counterpart: 'キョ', pronunciationId: 'き + ょ kecil menyatu: "kyo".', mnemonicId: '1 ketukan cepat: kyo (きょう = hari ini).', exampleWord: { japanese: 'きょう', kana: 'きょう', romaji: 'kyō', meaningId: 'hari ini' }, confusableWith: ['きよ', 'ぎょ'] },
 
-  // Da-row
-  { id: 'h-da', char: 'だ', romaji: 'da', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13, pronunciationId: 'た + dakuten → "da" (seperti "datang").', mnemonicId: 'た (ta) + ゛ → da.', exampleWord: { japanese: 'だいがく', kana: 'だいがく', romaji: 'daigaku', meaningId: 'universitas' } },
-  { id: 'h-di', char: 'ぢ', romaji: 'ji (di)', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13, pronunciationId: 'ち + dakuten → diucapkan sama dengan じ ("ji"); jarang muncul (biasanya pada kata majemuk dari ち).', mnemonicId: 'ち (chi) + ゛ → ぢ (ketik "di" pada keyboard romaji).', exampleWord: { japanese: 'はなぢ', kana: 'はなぢ', romaji: 'hanaji', meaningId: 'mimisan' }, notesId: 'Dalam bahasa Jepang standar modern, ぢ berbunyi sama dengan じ, tetapi hanya dipakai pada kata tertentu.' },
-  { id: 'h-du', char: 'づ', romaji: 'zu (du)', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13, pronunciationId: 'つ + dakuten → diucapkan sama dengan ず ("zu"); dipakai pada kata turunan dari つ.', mnemonicId: 'つ (tsu) + ゛ → づ (ketik "du" pada keyboard romaji).', exampleWord: { japanese: 'つづく', kana: 'つづく', romaji: 'tsuzuku', meaningId: 'berlanjut' }, notesId: 'Muncul saat kata dasar berhuruf つ mengalami pengulangan atau rendaku (seperti つづく).' },
-  { id: 'h-de', char: 'で', romaji: 'de', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13, pronunciationId: 'て + dakuten → "de" (seperti "desa").', mnemonicId: 'て (te) + ゛ → de.', exampleWord: { japanese: 'でんしゃ', kana: 'でんしゃ', romaji: 'densha', meaningId: 'kereta listrik' } },
-  { id: 'h-do', char: 'ど', romaji: 'do', script: 'hiragana', group: 'dakuten', row: 'da', rowLabel: 'Baris D (だ–ど)', unitOrder: 13, pronunciationId: 'と + dakuten → "do" (seperti "doa").', mnemonicId: 'と (to) + ゛ → do.', exampleWord: { japanese: 'どこ', kana: 'どこ', romaji: 'doko', meaningId: 'di mana' } },
+  { id: 'h-sha', char: 'しゃ', romaji: 'sha', script: 'hiragana', group: 'youon', row: 'sha', rowLabel: 'Yōon S (しゃ–しょ)', unitOrder: 16, baseCharacter: 'し', baseRomaji: 'shi', modification: 'youon', soundGroup: 'sh', level: 'intermediate', counterpart: 'シャ', pronunciationId: 'し + ゃ kecil → "sya" (1 ketukan).', mnemonicId: 'Sangat sering dipakai (しゃしん, かいしゃ).', exampleWord: { japanese: 'しゃしん', kana: 'しゃしん', romaji: 'shashin', meaningId: 'foto' }, confusableWith: ['しや', 'じゃ'] },
+  { id: 'h-shu', char: 'しゅ', romaji: 'shu', script: 'hiragana', group: 'youon', row: 'sha', rowLabel: 'Yōon S (しゃ–しょ)', unitOrder: 16, baseCharacter: 'し', baseRomaji: 'shi', modification: 'youon', soundGroup: 'sh', level: 'intermediate', counterpart: 'シュ', pronunciationId: 'し + ゅ kecil → "syu" (bandingkan しゅ vs しゆ).', mnemonicId: '1 ketukan cepat: syu (しゅみ = hobi).', exampleWord: { japanese: 'しゅみ', kana: 'しゅみ', romaji: 'shumi', meaningId: 'hobi' }, confusableWith: ['しゆ', 'じゅ'] },
+  { id: 'h-sho', char: 'しょ', romaji: 'sho', script: 'hiragana', group: 'youon', row: 'sha', rowLabel: 'Yōon S (しゃ–しょ)', unitOrder: 16, baseCharacter: 'し', baseRomaji: 'shi', modification: 'youon', soundGroup: 'sh', level: 'intermediate', counterpart: 'ショ', pronunciationId: 'し + ょ kecil → "syo".', mnemonicId: '1 ketukan cepat: syo.', exampleWord: { japanese: 'しょくじ', kana: 'しょくじ', romaji: 'shokuji', meaningId: 'makan / hidangan' }, confusableWith: ['しよ', 'じょ'] },
 
-  // Ba-row
-  { id: 'h-ba', char: 'ば', romaji: 'ba', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14, pronunciationId: 'は + dakuten → "ba".', mnemonicId: 'は (ha) + ゛ → ba.', exampleWord: { japanese: 'かばん', kana: 'かばん', romaji: 'kaban', meaningId: 'tas' } },
-  { id: 'h-bi', char: 'び', romaji: 'bi', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14, pronunciationId: 'ひ + dakuten → "bi".', mnemonicId: 'ひ (hi) + ゛ → bi.', exampleWord: { japanese: 'びょういん', kana: 'びょういん', romaji: 'byōin', meaningId: 'rumah sakit' } },
-  { id: 'h-bu', char: 'ぶ', romaji: 'bu', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14, pronunciationId: 'ふ + dakuten → "bu".', mnemonicId: 'ふ (fu) + ゛ → bu.', exampleWord: { japanese: 'しんぶん', kana: 'しんぶん', romaji: 'shinbun', meaningId: 'koran' } },
-  { id: 'h-be', char: 'べ', romaji: 'be', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14, pronunciationId: 'へ + dakuten → "be".', mnemonicId: 'へ (he) + ゛ → be.', exampleWord: { japanese: 'べんきょう', kana: 'べんきょう', romaji: 'benkyō', meaningId: 'belajar' } },
-  { id: 'h-bo', char: 'ぼ', romaji: 'bo', script: 'hiragana', group: 'dakuten', row: 'ba', rowLabel: 'Baris B (ば–ぼ)', unitOrder: 14, pronunciationId: 'ほ + dakuten → "bo".', mnemonicId: 'ほ (ho) + ゛ → bo.', exampleWord: { japanese: 'ぼうし', kana: 'ぼうし', romaji: 'bōshi', meaningId: 'topi' } },
+  { id: 'h-cha', char: 'ちゃ', romaji: 'cha', script: 'hiragana', group: 'youon', row: 'cha', rowLabel: 'Yōon T (ちゃ–ちょ)', unitOrder: 16, baseCharacter: 'ち', baseRomaji: 'chi', modification: 'youon', soundGroup: 'ch', level: 'intermediate', counterpart: 'チャ', pronunciationId: 'ち + ゃ kecil → "ca" (seperti "cangkir").', mnemonicId: 'Ingat kata おちゃ (teh).', exampleWord: { japanese: 'おちゃ', kana: 'おちゃ', romaji: 'ocha', meaningId: 'teh' }, confusableWith: ['ちや'] },
+  { id: 'h-chu', char: 'ちゅ', romaji: 'chu', script: 'hiragana', group: 'youon', row: 'cha', rowLabel: 'Yōon T (ちゃ–ちょ)', unitOrder: 16, baseCharacter: 'ち', baseRomaji: 'chi', modification: 'youon', soundGroup: 'ch', level: 'intermediate', counterpart: 'チュ', pronunciationId: 'ち + ゅ kecil → "cu".', mnemonicId: '1 ketukan cepat: cu.', exampleWord: { japanese: 'ちゅうい', kana: 'ちゅうい', romaji: 'chūi', meaningId: 'perhatian / hati-hati' }, confusableWith: ['ちゆ'] },
+  { id: 'h-cho', char: 'ちょ', romaji: 'cho', script: 'hiragana', group: 'youon', row: 'cha', rowLabel: 'Yōon T (ちゃ–ちょ)', unitOrder: 16, baseCharacter: 'ち', baseRomaji: 'chi', modification: 'youon', soundGroup: 'ch', level: 'intermediate', counterpart: 'チョ', pronunciationId: 'ち + ょ kecil → "co".', mnemonicId: 'Ingat ちょっと (sebentar / sedikit).', exampleWord: { japanese: 'ちょっと', kana: 'ちょっと', romaji: 'chotto', meaningId: 'sedikit / sebentar' }, confusableWith: ['ちよ'] },
 
-  // Pa-row (Handakuten)
-  { id: 'h-pa', char: 'ぱ', romaji: 'pa', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15, pronunciationId: 'は + handakuten (゜ lingkaran kecil) → "pa".', mnemonicId: 'Lingkaran kecil (maru / ゜) hanya berlaku pada baris H → berubah menjadi P.', exampleWord: { japanese: 'しんぱい', kana: 'しんぱい', romaji: 'shinpai', meaningId: 'khawatir' } },
-  { id: 'h-pi', char: 'ぴ', romaji: 'pi', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15, pronunciationId: 'ひ + handakuten → "pi".', mnemonicId: 'ひ (hi) + ゜ → pi.', exampleWord: { japanese: 'えんぴつ', kana: 'えんぴつ', romaji: 'enpitsu', meaningId: 'pensil' } },
-  { id: 'h-pu', char: 'ぷ', romaji: 'pu', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15, pronunciationId: 'ふ + handakuten → "pu".', mnemonicId: 'ふ (fu) + ゜ → pu.', exampleWord: { japanese: 'きっぷ', kana: 'きっぷ', romaji: 'kippu', meaningId: 'tiket' } },
-  { id: 'h-pe', char: 'ぺ', romaji: 'pe', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15, pronunciationId: 'へ + handakuten → "pe".', mnemonicId: 'へ (he) + ゜ → pe.', exampleWord: { japanese: 'ぺこぺこ', kana: 'ぺこぺこ', romaji: 'pekopeko', meaningId: 'sangat lapar (onomatope)' } },
-  { id: 'h-po', char: 'ぽ', romaji: 'po', script: 'hiragana', group: 'handakuten', row: 'pa', rowLabel: 'Baris P (ぱ–ぽ)', unitOrder: 15, pronunciationId: 'ほ + handakuten → "po".', mnemonicId: 'ほ (ho) + ゜ → po.', exampleWord: { japanese: 'さんぽ', kana: 'さんぽ', romaji: 'sanpo', meaningId: 'jalan-jalan santai' } },
+  { id: 'h-nya', char: 'にゃ', romaji: 'nya', script: 'hiragana', group: 'youon', row: 'nya', rowLabel: 'Yōon N (にゃ–にょ)', unitOrder: 16, baseCharacter: 'に', baseRomaji: 'ni', modification: 'youon', soundGroup: 'ny', level: 'intermediate', counterpart: 'ニャ', pronunciationId: 'に + ゃ kecil → "nya".', mnemonicId: 'Suara kucing Jepang: にゃー (nyā).', exampleWord: { japanese: 'こんにゃく', kana: 'こんにゃく', romaji: 'konnyaku', meaningId: 'konyaku (makanan)' } },
+  { id: 'h-nyu', char: 'にゅ', romaji: 'nyu', script: 'hiragana', group: 'youon', row: 'nya', rowLabel: 'Yōon N (にゃ–にょ)', unitOrder: 16, baseCharacter: 'に', baseRomaji: 'ni', modification: 'youon', soundGroup: 'ny', level: 'intermediate', counterpart: 'ニュ', pronunciationId: 'に + ゅ kecil → "nyu".', mnemonicId: 'Sering pada kata ぎゅうにゅう (susu).', exampleWord: { japanese: 'ぎゅうにゅう', kana: 'ぎゅうにゅう', romaji: 'gyūnyū', meaningId: 'susu sapi' } },
+  { id: 'h-nyo', char: 'にょ', romaji: 'nyo', script: 'hiragana', group: 'youon', row: 'nya', rowLabel: 'Yōon N (にゃ–にょ)', unitOrder: 16, baseCharacter: 'に', baseRomaji: 'ni', modification: 'youon', soundGroup: 'ny', level: 'intermediate', counterpart: 'ニョ', pronunciationId: 'に + ょ kecil → "nyo".', mnemonicId: '1 ketukan: nyo.', exampleWord: { japanese: 'にょうぼう', kana: 'にょうぼう', romaji: 'nyōbō', meaningId: 'istri (istilah tradisional)' } },
+
+  { id: 'h-hya', char: 'ひゃ', romaji: 'hya', script: 'hiragana', group: 'youon', row: 'hya', rowLabel: 'Yōon H (ひゃ–ひょ)', unitOrder: 16, baseCharacter: 'ひ', baseRomaji: 'hi', modification: 'youon', soundGroup: 'hy', level: 'intermediate', counterpart: 'ヒャ', pronunciationId: 'ひ + ゃ kecil → "hya".', mnemonicId: 'Ingat angka ひゃく (100).', exampleWord: { japanese: 'ひゃく', kana: 'ひゃく', romaji: 'hyaku', meaningId: 'seratus (100)' }, confusableWith: ['びゃ', 'ぴゃ'] },
+  { id: 'h-hyu', char: 'ひゅ', romaji: 'hyu', script: 'hiragana', group: 'youon', row: 'hya', rowLabel: 'Yōon H (ひゃ–ひょ)', unitOrder: 16, baseCharacter: 'ひ', baseRomaji: 'hi', modification: 'youon', soundGroup: 'hy', level: 'intermediate', counterpart: 'ヒュ', pronunciationId: 'ひ + ゅ kecil → "hyu".', mnemonicId: '1 ketukan: hyu.', exampleWord: { japanese: 'ひゅうが', kana: 'ひゅうが', romaji: 'hyūga', meaningId: 'tempat cerah / nama tempat' }, confusableWith: ['びゅ', 'ぴゅ'] },
+  { id: 'h-hyo', char: 'ひょ', romaji: 'hyo', script: 'hiragana', group: 'youon', row: 'hya', rowLabel: 'Yōon H (ひゃ–ひょ)', unitOrder: 16, baseCharacter: 'ひ', baseRomaji: 'hi', modification: 'youon', soundGroup: 'hy', level: 'intermediate', counterpart: 'ヒョ', pronunciationId: 'ひ + ょ kecil → "hyo".', mnemonicId: '1 ketukan: hyo.', exampleWord: { japanese: 'ひょう', kana: 'ひょう', romaji: 'hyō', meaningId: 'tabel / bagan' }, confusableWith: ['びょ', 'ぴょ'] },
+
+  { id: 'h-mya', char: 'みゃ', romaji: 'mya', script: 'hiragana', group: 'youon', row: 'mya', rowLabel: 'Yōon M (みゃ–みょ)', unitOrder: 16, baseCharacter: 'み', baseRomaji: 'mi', modification: 'youon', soundGroup: 'my', level: 'intermediate', counterpart: 'ミャ', pronunciationId: 'み + ゃ kecil → "mya".', mnemonicId: '1 ketukan: mya.', exampleWord: { japanese: 'みゃく', kana: 'みゃく', romaji: 'myaku', meaningId: 'denyut nadi' } },
+  { id: 'h-myu', char: 'みゅ', romaji: 'myu', script: 'hiragana', group: 'youon', row: 'mya', rowLabel: 'Yōon M (みゃ–みょ)', unitOrder: 16, baseCharacter: 'み', baseRomaji: 'mi', modification: 'youon', soundGroup: 'my', level: 'intermediate', counterpart: 'ミュ', pronunciationId: 'み + ゅ kecil → "myu".', mnemonicId: '1 ketukan: myu.', exampleWord: { japanese: 'みゅう', kana: 'みゅう', romaji: 'myū', meaningId: 'bunyi halus / nama populer' } },
+  { id: 'h-myo', char: 'みょ', romaji: 'myo', script: 'hiragana', group: 'youon', row: 'mya', rowLabel: 'Yōon M (みゃ–みょ)', unitOrder: 16, baseCharacter: 'み', baseRomaji: 'mi', modification: 'youon', soundGroup: 'my', level: 'intermediate', counterpart: 'ミョ', pronunciationId: 'み + ょ kecil → "myo".', mnemonicId: 'Ingat みょうじ (nama keluarga / marga).', exampleWord: { japanese: 'みょうじ', kana: 'みょうじ', romaji: 'myōji', meaningId: 'nama keluarga' } },
+
+  { id: 'h-rya', char: 'りゃ', romaji: 'rya', script: 'hiragana', group: 'youon', row: 'rya', rowLabel: 'Yōon R (りゃ–りょ)', unitOrder: 16, baseCharacter: 'り', baseRomaji: 'ri', modification: 'youon', soundGroup: 'ry', level: 'intermediate', counterpart: 'リャ', pronunciationId: 'り + ゃ kecil → "rya".', mnemonicId: '1 ketukan ringan: rya.', exampleWord: { japanese: 'りゃくご', kana: 'りゃくご', romaji: 'ryakugo', meaningId: 'singkatan kata' } },
+  { id: 'h-ryu', char: 'りゅ', romaji: 'ryu', script: 'hiragana', group: 'youon', row: 'rya', rowLabel: 'Yōon R (りゃ–りょ)', unitOrder: 16, baseCharacter: 'り', baseRomaji: 'ri', modification: 'youon', soundGroup: 'ry', level: 'intermediate', counterpart: 'リュ', pronunciationId: 'り + ゅ kecil → "ryu".', mnemonicId: 'Ingat りゅうがくせい (mahasiswa asing).', exampleWord: { japanese: 'りゅうがくせい', kana: 'りゅうがくせい', romaji: 'ryūgakusei', meaningId: 'mahasiswa internasional' } },
+  { id: 'h-ryo', char: 'りょ', romaji: 'ryo', script: 'hiragana', group: 'youon', row: 'rya', rowLabel: 'Yōon R (りゃ–りょ)', unitOrder: 16, baseCharacter: 'り', baseRomaji: 'ri', modification: 'youon', soundGroup: 'ry', level: 'intermediate', counterpart: 'リョ', pronunciationId: 'り + ょ kecil → "ryo".', mnemonicId: 'Ingat りょこう (perjalanan / wisata).', exampleWord: { japanese: 'りょこう', kana: 'りょこう', romaji: 'ryokō', meaningId: 'perjalanan / wisata' } },
+];
+
+export const HIRAGANA_VOICED_YOUON: KanaItem[] = [
+  // Dakuten Yōon (9)
+  { id: 'h-gya', char: 'ぎゃ', romaji: 'gya', script: 'hiragana', group: 'voiced-youon', row: 'gya', rowLabel: 'Dakuten Yōon G (ぎゃ–ぎょ)', unitOrder: 17, baseCharacter: 'ぎ', baseRomaji: 'gi', modification: 'dakuten-youon', soundGroup: 'gy', level: 'intermediate', counterpart: 'ギャ', pronunciationId: 'ぎ + ゃ kecil → "gya" (1 ketukan, bandingkan ぎや = gi-ya).', mnemonicId: 'ぎ (gi) + ゃ kecil → gya.', exampleWord: { japanese: 'ぎゃく', kana: 'ぎゃく', romaji: 'gyaku', meaningId: 'sebaliknya / kebalikan' }, confusableWith: ['ぎや', 'きゃ'] },
+  { id: 'h-gyu', char: 'ぎゅ', romaji: 'gyu', script: 'hiragana', group: 'voiced-youon', row: 'gya', rowLabel: 'Dakuten Yōon G (ぎゃ–ぎょ)', unitOrder: 17, baseCharacter: 'ぎ', baseRomaji: 'gi', modification: 'dakuten-youon', soundGroup: 'gy', level: 'intermediate', counterpart: 'ギュ', pronunciationId: 'ぎ + ゅ kecil → "gyu".', mnemonicId: 'Ingat ぎゅうにく (daging sapi) & ぎゅうにゅう (susu).', exampleWord: { japanese: 'ぎゅうにく', kana: 'ぎゅうにく', romaji: 'gyūniku', meaningId: 'daging sapi' }, confusableWith: ['ぎゆ', 'きゅ'] },
+  { id: 'h-gyo', char: 'ぎょ', romaji: 'gyo', script: 'hiragana', group: 'voiced-youon', row: 'gya', rowLabel: 'Dakuten Yōon G (ぎゃ–ぎょ)', unitOrder: 17, baseCharacter: 'ぎ', baseRomaji: 'gi', modification: 'dakuten-youon', soundGroup: 'gy', level: 'intermediate', counterpart: 'ギョ', pronunciationId: 'ぎ + ょ kecil → "gyo".', mnemonicId: 'Ingat ぎょうざ (gyoza).', exampleWord: { japanese: 'ぎょうざ', kana: 'ぎょうざ', romaji: 'gyōza', meaningId: 'pangsit gyoza' }, confusableWith: ['ぎよ', 'きょ'] },
+
+  { id: 'h-ja', char: 'じゃ', romaji: 'ja', script: 'hiragana', group: 'voiced-youon', row: 'ja', rowLabel: 'Dakuten Yōon J (じゃ–じょ)', unitOrder: 17, baseCharacter: 'じ', baseRomaji: 'ji', modification: 'dakuten-youon', soundGroup: 'j', level: 'intermediate', counterpart: 'ジャ', pronunciationId: 'じ + ゃ kecil → "ja" (seperti "jalan").', mnemonicId: 'Ingat じゃあね (sampai jumpa) & じゃがいも (kentang).', exampleWord: { japanese: 'じゃがいも', kana: 'じゃがいも', romaji: 'jagaimo', meaningId: 'kentang' }, confusableWith: ['しゃ', 'ぢゃ'] },
+  { id: 'h-ju', char: 'じゅ', romaji: 'ju', script: 'hiragana', group: 'voiced-youon', row: 'ja', rowLabel: 'Dakuten Yōon J (じゃ–じょ)', unitOrder: 17, baseCharacter: 'じ', baseRomaji: 'ji', modification: 'dakuten-youon', soundGroup: 'j', level: 'intermediate', counterpart: 'ジュ', pronunciationId: 'じ + ゅ kecil → "ju".', mnemonicId: 'Ingat じゅう (10) & じゅぎょう (pelajaran).', exampleWord: { japanese: 'じゅぎょう', kana: 'じゅぎょう', romaji: 'jugyō', meaningId: 'kelas / kuliah' }, confusableWith: ['しゅ', 'ぢゅ'] },
+  { id: 'h-jo', char: 'じょ', romaji: 'jo', script: 'hiragana', group: 'voiced-youon', row: 'ja', rowLabel: 'Dakuten Yōon J (じゃ–じょ)', unitOrder: 17, baseCharacter: 'じ', baseRomaji: 'ji', modification: 'dakuten-youon', soundGroup: 'j', level: 'intermediate', counterpart: 'ジョ', pronunciationId: 'じ + ょ kecil → "jo".', mnemonicId: 'Ingat じょうず (mahir / pandai).', exampleWord: { japanese: 'じょうず', kana: 'じょうず', romaji: 'jōzu', meaningId: 'mahir / pandai' }, confusableWith: ['しょ', 'ぢょ'] },
+
+  { id: 'h-bya', char: 'びゃ', romaji: 'bya', script: 'hiragana', group: 'voiced-youon', row: 'bya', rowLabel: 'Dakuten Yōon B (びゃ–びょ)', unitOrder: 17, baseCharacter: 'び', baseRomaji: 'bi', modification: 'dakuten-youon', soundGroup: 'by', level: 'intermediate', counterpart: 'ビャ', pronunciationId: 'び + ゃ kecil → "bya".', mnemonicId: 'Ingat さんびゃく (300).', exampleWord: { japanese: 'さんびゃく', kana: 'さんびゃく', romaji: 'sanbyaku', meaningId: 'tiga ratus (300)' }, confusableWith: ['ひゃ', 'ぴゃ'] },
+  { id: 'h-byu', char: 'びゅ', romaji: 'byu', script: 'hiragana', group: 'voiced-youon', row: 'bya', rowLabel: 'Dakuten Yōon B (びゃ–びょ)', unitOrder: 17, baseCharacter: 'び', baseRomaji: 'bi', modification: 'dakuten-youon', soundGroup: 'by', level: 'intermediate', counterpart: 'ビュ', pronunciationId: 'び + ゅ kecil → "byu".', mnemonicId: '1 ketukan: byu.', exampleWord: { japanese: 'びゅうびゅう', kana: 'びゅうびゅう', romaji: 'byūbyū', meaningId: 'suara angin bertiup kencang' }, confusableWith: ['ひゅ', 'ぴゅ'] },
+  { id: 'h-byo', char: 'びょ', romaji: 'byo', script: 'hiragana', group: 'voiced-youon', row: 'bya', rowLabel: 'Dakuten Yōon B (びゃ–びょ)', unitOrder: 17, baseCharacter: 'び', baseRomaji: 'bi', modification: 'dakuten-youon', soundGroup: 'by', level: 'intermediate', counterpart: 'ビョ', pronunciationId: 'び + ょ kecil → "byo" (bedakan びょういん = RS vs びよういん = salon!).', mnemonicId: 'Ingat びょういん (rumah sakit).', exampleWord: { japanese: 'びょういん', kana: 'びょういん', romaji: 'byōin', meaningId: 'rumah sakit' }, confusableWith: ['びよ', 'ひょ', 'ぴょ'] },
+
+  // Handakuten Yōon (3)
+  { id: 'h-pya', char: 'ぴゃ', romaji: 'pya', script: 'hiragana', group: 'voiced-youon', row: 'pya', rowLabel: 'Handakuten Yōon P (ぴゃ–ぴょ)', unitOrder: 17, baseCharacter: 'ぴ', baseRomaji: 'pi', modification: 'handakuten-youon', soundGroup: 'py', level: 'intermediate', counterpart: 'ピャ', pronunciationId: 'ぴ + ゃ kecil → "pya".', mnemonicId: 'Ingat ろっぴゃく (600) & はっぴゃく (800).', exampleWord: { japanese: 'ろっぴゃく', kana: 'ろっぴゃく', romaji: 'roppyaku', meaningId: 'enam ratus (600)' }, confusableWith: ['ひゃ', 'びゃ'] },
+  { id: 'h-pyu', char: 'ぴゅ', romaji: 'pyu', script: 'hiragana', group: 'voiced-youon', row: 'pya', rowLabel: 'Handakuten Yōon P (ぴゃ–ぴょ)', unitOrder: 17, baseCharacter: 'ぴ', baseRomaji: 'pi', modification: 'handakuten-youon', soundGroup: 'py', level: 'intermediate', counterpart: 'ピュ', pronunciationId: 'ぴ + ゅ kecil → "pyu" (bandingkan ぴゅ vs ぴゆ!).', mnemonicId: '1 ketukan: pyu.', exampleWord: { japanese: 'ぴゅう', kana: 'ぴゅう', romaji: 'pyū', meaningId: 'desingan angin' }, confusableWith: ['ぴゆ', 'びゅ'] },
+  { id: 'h-pyo', char: 'ぴょ', romaji: 'pyo', script: 'hiragana', group: 'voiced-youon', row: 'pya', rowLabel: 'Handakuten Yōon P (ぴゃ–ぴょ)', unitOrder: 17, baseCharacter: 'ぴ', baseRomaji: 'pi', modification: 'handakuten-youon', soundGroup: 'py', level: 'intermediate', counterpart: 'ピョ', pronunciationId: 'ぴ + ょ kecil → "pyo".', mnemonicId: 'Ingat はっぴょう (presentasi / pengumuman).', exampleWord: { japanese: 'はっぴょう', kana: 'はっぴょう', romaji: 'happyō', meaningId: 'presentasi / pengumuman' }, confusableWith: ['ひょ', 'びょ'] },
+
+  // Rare D-row Yōon (3 — explicitly marked rare/uncommon)
+  { id: 'h-dya', char: 'ぢゃ', romaji: 'ja (dya)', script: 'hiragana', group: 'voiced-youon', row: 'dya', rowLabel: 'Yōon D Langka (ぢゃ–ぢょ)', unitOrder: 18, baseCharacter: 'ぢ', baseRomaji: 'ji (di)', modification: 'dakuten-youon', soundGroup: 'dy', level: 'advanced', counterpart: 'ヂャ', isRare: true, isAdvanced: true, pronunciationId: 'Bentuk sangat langka: bunyinya dalam bahasa Jepang modern sama dengan じゃ ("ja").', mnemonicId: 'Hanya muncul pada ejaan lama/dialek atau kata majemuk dari ちゃ (mis. ちゃわん).', exampleWord: { japanese: 'まぢゃく', kana: 'まぢゃく', romaji: 'majaku', meaningId: 'contoh bentuk langka (modern lazim じゃ)' }, notesId: 'Bentuk sangat tidak umum dalam bahasa Jepang modern; penulisan standar memakai じゃ.' },
+  { id: 'h-dyu', char: 'ぢゅ', romaji: 'ju (dyu)', script: 'hiragana', group: 'voiced-youon', row: 'dya', rowLabel: 'Yōon D Langka (ぢゃ–ぢょ)', unitOrder: 18, baseCharacter: 'ぢ', baseRomaji: 'ji (di)', modification: 'dakuten-youon', soundGroup: 'dy', level: 'advanced', counterpart: 'ヂュ', isRare: true, isAdvanced: true, pronunciationId: 'Bentuk sangat langka: bunyinya dalam bahasa standar modern sama dengan じゅ ("ju").', mnemonicId: 'Sangat jarang dipakai; hampir seluruh kata modern memakai じゅ.', exampleWord: { japanese: 'せかいぢゅう', kana: 'せかいぢゅう', romaji: 'sekaijū', meaningId: 'ejaan lama (ejaan baku modern: せかいじゅう)' }, notesId: 'Dalam ejaan modern (Gendai Kanazukai), kata seperti 世界中 umumnya ditulis せかいじゅう.' },
+  { id: 'h-dyo', char: 'ぢょ', romaji: 'jo (dyo)', script: 'hiragana', group: 'voiced-youon', row: 'dya', rowLabel: 'Yōon D Langka (ぢゃ–ぢょ)', unitOrder: 18, baseCharacter: 'ぢ', baseRomaji: 'ji (di)', modification: 'dakuten-youon', soundGroup: 'dy', level: 'advanced', counterpart: 'ヂョ', isRare: true, isAdvanced: true, pronunciationId: 'Bentuk sangat langka: bunyinya dalam bahasa standar modern sama dengan じょ ("jo").', mnemonicId: 'Pengetahuan tambahan; standar modern menggunakan じょ.', exampleWord: { japanese: 'ぢょせい', kana: 'ぢょせい', romaji: 'josei', meaningId: 'ejaan historis (standar modern: じょせい)' }, notesId: 'Tidak wajib untuk pemula; dikenalkan agar tidak bingung jika menemukannya di literatur klasik atau nama daerah.' },
 ];
 
 export const HIRAGANA_YOUON: KanaItem[] = [
-  { id: 'h-kya', char: 'きゃ', romaji: 'kya', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon K (きゃ–きょ)', unitOrder: 16, pronunciationId: 'き + ゃ kecil diucapkan menyatu dalam 1 ketukan: "kya".', mnemonicId: 'Perhatikan ゃ kecil di kanan bawah — bukan "ki-ya".', exampleWord: { japanese: 'おきゃくさん', kana: 'おきゃくさん', romaji: 'okyakusan', meaningId: 'tamu / pelanggan' } },
-  { id: 'h-kyu', char: 'きゅ', romaji: 'kyu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon K (きゃ–きょ)', unitOrder: 16, pronunciationId: 'き + ゅ kecil menyatu: "kyu".', mnemonicId: '1 ketukan cepat: kyu.', exampleWord: { japanese: 'きゅう', kana: 'きゅう', romaji: 'kyū', meaningId: 'sembilan (9)' } },
-  { id: 'h-kyo', char: 'きょ', romaji: 'kyo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon K (きゃ–きょ)', unitOrder: 16, pronunciationId: 'き + ょ kecil menyatu: "kyo".', mnemonicId: '1 ketukan cepat: kyo.', exampleWord: { japanese: 'きょう', kana: 'きょう', romaji: 'kyō', meaningId: 'hari ini' } },
+  ...HIRAGANA_YOUON_BASIC,
+  ...HIRAGANA_VOICED_YOUON,
+];
 
-  { id: 'h-sha', char: 'しゃ', romaji: 'sha', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon S (しゃ–しょ)', unitOrder: 16, pronunciationId: 'し + ゃ kecil → "sya" (1 ketukan).', mnemonicId: 'Sangat sering dipakai (しゃしん, かいしゃ).', exampleWord: { japanese: 'しゃしん', kana: 'しゃしん', romaji: 'shashin', meaningId: 'foto' } },
-  { id: 'h-shu', char: 'しゅ', romaji: 'shu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon S (しゃ–しょ)', unitOrder: 16, pronunciationId: 'し + ゅ kecil → "syu".', mnemonicId: '1 ketukan cepat: syu.', exampleWord: { japanese: 'しゅみ', kana: 'しゅみ', romaji: 'shumi', meaningId: 'hobi' } },
-  { id: 'h-sho', char: 'しょ', romaji: 'sho', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon S (しゃ–しょ)', unitOrder: 16, pronunciationId: 'し + ょ kecil → "syo".', mnemonicId: '1 ketukan cepat: syo.', exampleWord: { japanese: 'しょくじ', kana: 'しょくじ', romaji: 'shokuji', meaningId: 'makan / hidangan' } },
-
-  { id: 'h-cha', char: 'ちゃ', romaji: 'cha', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon T (ちゃ–ちょ)', unitOrder: 16, pronunciationId: 'ち + ゃ kecil → "ca" (seperti "cangkir").', mnemonicId: 'Ingat kata おちゃ (teh).', exampleWord: { japanese: 'おちゃ', kana: 'おちゃ', romaji: 'ocha', meaningId: 'teh' } },
-  { id: 'h-chu', char: 'ちゅ', romaji: 'chu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon T (ちゃ–ちょ)', unitOrder: 16, pronunciationId: 'ち + ゅ kecil → "cu".', mnemonicId: '1 ketukan cepat: cu.', exampleWord: { japanese: 'ちゅうい', kana: 'ちゅうい', romaji: 'chūi', meaningId: 'perhatian / hati-hati' } },
-  { id: 'h-cho', char: 'ちょ', romaji: 'cho', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon T (ちゃ–ちょ)', unitOrder: 16, pronunciationId: 'ち + ょ kecil → "co".', mnemonicId: 'Ingat ちょっと (sebentar / sedikit).', exampleWord: { japanese: 'ちょっと', kana: 'ちょっと', romaji: 'chotto', meaningId: 'sedikit / sebentar' } },
-
-  { id: 'h-nya', char: 'にゃ', romaji: 'nya', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon N (にゃ–にょ)', unitOrder: 16, pronunciationId: 'に + ゃ kecil → "nya".', mnemonicId: 'Suara kucing Jepang: にゃー (nyā).', exampleWord: { japanese: 'こんにゃく', kana: 'こんにゃく', romaji: 'konnyaku', meaningId: 'konyaku (makanan)' } },
-  { id: 'h-nyu', char: 'にゅ', romaji: 'nyu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon N (にゃ–にょ)', unitOrder: 16, pronunciationId: 'に + ゅ kecil → "nyu".', mnemonicId: 'Sering pada kata ぎゅうにゅう (susu).', exampleWord: { japanese: 'ぎゅうにゅう', kana: 'ぎゅうにゅう', romaji: 'gyūnyū', meaningId: 'susu sapi' } },
-  { id: 'h-nyo', char: 'にょ', romaji: 'nyo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon N (にゃ–にょ)', unitOrder: 16, pronunciationId: 'に + ょ kecil → "nyo".', mnemonicId: '1 ketukan: nyo.', exampleWord: { japanese: 'にょうぼう', kana: 'にょうぼう', romaji: 'nyōbō', meaningId: 'istri (istilah tradisional)' } },
-
-  { id: 'h-hya', char: 'ひゃ', romaji: 'hya', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon H (ひゃ–ひょ)', unitOrder: 16, pronunciationId: 'ひ + ゃ kecil → "hya".', mnemonicId: 'Ingat angka ひゃく (100).', exampleWord: { japanese: 'ひゃく', kana: 'ひゃく', romaji: 'hyaku', meaningId: 'seratus (100)' } },
-  { id: 'h-hyu', char: 'ひゅ', romaji: 'hyu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon H (ひゃ–ひょ)', unitOrder: 16, pronunciationId: 'ひ + ゅ kecil → "hyu".', mnemonicId: '1 ketukan: hyu.', exampleWord: { japanese: 'ひゅうが', kana: 'ひゅうが', romaji: 'hyūga', meaningId: 'tempat cerah / nama tempat' } },
-  { id: 'h-hyo', char: 'ひょ', romaji: 'hyo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon H (ひゃ–ひょ)', unitOrder: 16, pronunciationId: 'ひ + ょ kecil → "hyo".', mnemonicId: '1 ketukan: hyo.', exampleWord: { japanese: 'ひょう', kana: 'ひょう', romaji: 'hyō', meaningId: 'tabel / bagan' } },
-
-  { id: 'h-mya', char: 'みゃ', romaji: 'mya', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon M (みゃ–みょ)', unitOrder: 16, pronunciationId: 'み + ゃ kecil → "mya".', mnemonicId: '1 ketukan: mya.', exampleWord: { japanese: 'みゃく', kana: 'みゃく', romaji: 'myaku', meaningId: 'denyut nadi' } },
-  { id: 'h-myu', char: 'みゅ', romaji: 'myu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon M (みゃ–みょ)', unitOrder: 16, pronunciationId: 'み + ゅ kecil → "myu".', mnemonicId: '1 ketukan: myu.', exampleWord: { japanese: 'みゅーじっく', kana: 'みゅーじっく', romaji: 'myūjikku', meaningId: 'musik (lazimnya Katakana)' } },
-  { id: 'h-myo', char: 'みょ', romaji: 'myo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon M (みゃ–みょ)', unitOrder: 16, pronunciationId: 'み + ょ kecil → "myo".', mnemonicId: 'Ingat みょうじ (nama keluarga / marga).', exampleWord: { japanese: 'みょうじ', kana: 'みょうじ', romaji: 'myōji', meaningId: 'nama keluarga' } },
-
-  { id: 'h-rya', char: 'りゃ', romaji: 'rya', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon R (りゃ–りょ)', unitOrder: 16, pronunciationId: 'り + ゃ kecil → "rya".', mnemonicId: '1 ketukan ringan: rya.', exampleWord: { japanese: 'りゃくご', kana: 'りゃくご', romaji: 'ryakugo', meaningId: 'singkatan kata' } },
-  { id: 'h-ryu', char: 'りゅ', romaji: 'ryu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon R (りゃ–りょ)', unitOrder: 16, pronunciationId: 'り + ゅ kecil → "ryu".', mnemonicId: 'Ingat りゅうがくせい (mahasiswa asing).', exampleWord: { japanese: 'りゅうがくせい', kana: 'りゅうがくせい', romaji: 'ryūgakusei', meaningId: 'mahasiswa internasional' } },
-  { id: 'h-ryo', char: 'りょ', romaji: 'ryo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon R (りゃ–りょ)', unitOrder: 16, pronunciationId: 'り + ょ kecil → "ryo".', mnemonicId: 'Ingat りょこう (perjalanan / wisata).', exampleWord: { japanese: 'りょこう', kana: 'りょこう', romaji: 'ryokō', meaningId: 'perjalanan / wisata' } },
-
-  { id: 'h-gya', char: 'ぎゃ', romaji: 'gya', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'ぎ + ゃ kecil → "gya".', mnemonicId: '1 ketukan: gya.', exampleWord: { japanese: 'ぎゃく', kana: 'ぎゃく', romaji: 'gyaku', meaningId: 'sebaliknya / kebalikan' } },
-  { id: 'h-gyu', char: 'ぎゅ', romaji: 'gyu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'ぎ + ゅ kecil → "gyu".', mnemonicId: 'Ingat ぎゅうにく (daging sapi).', exampleWord: { japanese: 'ぎゅうにく', kana: 'ぎゅうにく', romaji: 'gyūniku', meaningId: 'daging sapi' } },
-  { id: 'h-gyo', char: 'ぎょ', romaji: 'gyo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'ぎ + ょ kecil → "gyo".', mnemonicId: 'Ingat ぎょうざ (gyoza).', exampleWord: { japanese: 'ぎょうざ', kana: 'ぎょうざ', romaji: 'gyōza', meaningId: 'pangsit gyoza' } },
-
-  { id: 'h-ja', char: 'じゃ', romaji: 'ja', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'じ + ゃ kecil → "ja".', mnemonicId: 'Ingat じゃあね (sampai jumpa).', exampleWord: { japanese: 'じゃあね', kana: 'じゃあね', romaji: 'jā ne', meaningId: 'sampai jumpa (akrab)' } },
-  { id: 'h-ju', char: 'じゅ', romaji: 'ju', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'じ + ゅ kecil → "ju".', mnemonicId: 'Ingat じゅう (10) atau じゅぎょう (pelajaran).', exampleWord: { japanese: 'じゅぎょう', kana: 'じゅぎょう', romaji: 'jugyō', meaningId: 'kelas / kuliah' } },
-  { id: 'h-jo', char: 'じょ', romaji: 'jo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'じ + ょ kecil → "jo".', mnemonicId: 'Ingat じょうず (mahir / pandai).', exampleWord: { japanese: 'じょうず', kana: 'じょうず', romaji: 'jōzu', meaningId: 'mahir / pandai' } },
-
-  { id: 'h-bya', char: 'びゃ', romaji: 'bya', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'び + ゃ kecil → "bya".', mnemonicId: 'Ingat さんびゃく (300).', exampleWord: { japanese: 'さんびゃく', kana: 'さんびゃく', romaji: 'sanbyaku', meaningId: 'tiga ratus (300)' } },
-  { id: 'h-byu', char: 'びゅ', romaji: 'byu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'び + ゅ kecil → "byu".', mnemonicId: '1 ketukan: byu.', exampleWord: { japanese: 'びゅうびゅう', kana: 'びゅうびゅう', romaji: 'byūbyū', meaningId: 'suara angin bertiup kencang' } },
-  { id: 'h-byo', char: 'びょ', romaji: 'byo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'び + ょ kecil → "byo".', mnemonicId: 'Ingat びょういん (rumah sakit).', exampleWord: { japanese: 'びょういん', kana: 'びょういん', romaji: 'byōin', meaningId: 'rumah sakit' } },
-
-  { id: 'h-pya', char: 'ぴゃ', romaji: 'pya', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'ぴ + ゃ kecil → "pya".', mnemonicId: 'Ingat ろっぴゃく (600).', exampleWord: { japanese: 'ろっぴゃく', kana: 'ろっぴゃく', romaji: 'roppyaku', meaningId: 'enam ratus (600)' } },
-  { id: 'h-pyu', char: 'ぴゅ', romaji: 'pyu', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'ぴ + ゅ kecil → "pyu".', mnemonicId: '1 ketukan: pyu.', exampleWord: { japanese: 'ぴゅう', kana: 'ぴゅう', romaji: 'pyū', meaningId: 'suara desingan angin' } },
-  { id: 'h-pyo', char: 'ぴょ', romaji: 'pyo', script: 'hiragana', group: 'youon', row: 'youon', rowLabel: 'Youon G/J/B/P', unitOrder: 16, pronunciationId: 'ぴ + ょ kecil → "pyo".', mnemonicId: 'Ingat はっぴょう (presentasi / pengumuman).', exampleWord: { japanese: 'はっぴょう', kana: 'はっぴょう', romaji: 'happyō', meaningId: 'presentasi / pengumuman' } },
+// =========================================================================
+// PHASE 6 — ADVANCED / SPECIAL HIRAGANA (Opsional, bukan syarat lulus dasar)
+// =========================================================================
+export const HIRAGANA_SPECIAL: KanaItem[] = [
+  {
+    id: 'h-sokuon', char: 'っ', romaji: '(jeda konsonan)', script: 'hiragana', group: 'special', row: 'special', rowLabel: 'Kana Khusus (Sokuon)', unitOrder: 19,
+    baseCharacter: 'つ', baseRomaji: 'tsu', modification: 'special', soundGroup: 'sokuon', level: 'intermediate', counterpart: 'ッ', isAdvanced: true,
+    pronunciationId: 'Bukan dibaca "tsu"! Menahan 1 ketukan penuh tepat pada konsonan huruf berikutnya (mis. きって = kit-te).',
+    mnemonicId: 'Versi kecil dari つ; bedakan ukuran っ (kecil) vs つ (penuh).',
+    exampleWord: { japanese: 'きって', kana: 'きって', romaji: 'kitte', meaningId: 'prangko (vs きて = datanglah)' },
+    confusableWith: ['つ'],
+    notesId: 'Ukuran kecil sangat penting: きて (datanglah) vs きって (prangko).',
+  },
+  {
+    id: 'h-vu', char: 'ゔ', romaji: 'vu', script: 'hiragana', group: 'special', row: 'special', rowLabel: 'Kana Khusus (Langka)', unitOrder: 19,
+    baseCharacter: 'う', baseRomaji: 'u', modification: 'dakuten', soundGroup: 'v', level: 'advanced', counterpart: 'ヴ', isRare: true, isAdvanced: true,
+    pronunciationId: 'う + dakuten (゛) → bunyi serapan "v/b" ringan. Bentuk Katakana ヴ jauh lebih lazim digunakan.',
+    mnemonicId: 'Pengetahuan tambahan: padanan Hiragana dari ヴ, sangat jarang dipakai di teks biasa.',
+    exampleWord: { japanese: 'ゔぁいおりん', kana: 'ゔぁいおりん', romaji: 'vaiorin', meaningId: 'biola (lazimnya ditulis ヴァイオリン / バイオリン)' },
+    notesId: 'Penggunaan ゔ dalam Hiragana sangat tidak umum (biasanya hanya untuk efek gaya/komik atau transliterasi khusus). Materi ini bersifat opsional.',
+  },
 ];
 
 export const ALL_HIRAGANA: KanaItem[] = [
   ...HIRAGANA_BASIC,
   ...HIRAGANA_DAKUTEN,
   ...HIRAGANA_YOUON,
+  ...HIRAGANA_SPECIAL,
 ];
 
 export const HIRAGANA_SOUND_RULES: SoundRule[] = [
@@ -469,15 +728,32 @@ export const HIRAGANA_SOUND_RULES: SoundRule[] = [
     ],
   },
   {
+    id: 'rule-ji-zu-spelling',
+    script: 'hiragana',
+    title: 'Perbedaan Ejaan じ vs ぢ dan ず vs づ',
+    japaneseLabel: 'じ・ぢ と ず・づ の つかいわけ',
+    summary: 'Pelafalan standar modern sama (Hepburn: ji dan zu), tetapi penulisan ejaannya mengikuti aturan baku dan tidak bisa dipertukarkan sembarangan.',
+    explanation: [
+      'Dalam bahasa Jepang standar modern, じ & ぢ keduanya diucapkan "ji", sedangkan ず & づ keduanya diucapkan "zu".',
+      'Sebagian besar kata memakai じ dan ず (mis. じかん, ちず, みず).',
+      'ぢ dan づ wajib digunakan terutama pada dua kondisi: (1) Pengulangan bunyi ち atau つ dalam satu kata (mis. ちぢむ = menyusut, つづく = berlanjut); (2) Kata majemuk yang kata keduanya jelas diawali ち atau つ (mis. はな + ち → はなぢ = mimisan, みか + つき → みかづき = bulan sabit).',
+    ],
+    examples: [
+      { japanese: 'ちぢむ', romaji: 'chijimu', meaningId: 'menyusut', noteId: 'ち diikuti ぢ (pengulangan konsonan baris T).' },
+      { japanese: 'つづく', romaji: 'tsuzuku', meaningId: 'berlanjut', noteId: 'つ diikuti づ (jangan ditulis つずく).' },
+      { japanese: 'はなぢ', romaji: 'hanaji', meaningId: 'mimisan', noteId: 'Gabungan はな (hidung) + ち (darah) → ぢ.' },
+    ],
+  },
+  {
     id: 'rule-confusable-hiragana',
     script: 'hiragana',
-    title: 'Perbedaan Bunyi & Bentuk yang Sering Membingungkan',
+    title: 'Perbedaan Bunyi, Ukuran Kana Kecil & Bentuk yang Sering Membingungkan',
     japaneseLabel: 'まちがえやすい かな',
-    summary: 'Fokus pada pasangan huruf yang mirip bentuk maupun bunyi bagi penutur bahasa Indonesia.',
+    summary: 'Fokus pada pasangan huruf mirip, ukuran ゃ/ゅ/ょ kecil vs や/ゆ/よ normal, serta bunyi konsonan nasal ん.',
     explanation: [
       'Bentuk mirip: わ (melengkung masuk) vs れ (menendang keluar) vs ね (bersimpul ekor); ぬ (bersimpul) vs め (tanpa simpul); は (1 palang) vs ほ (2 palang); る (punya bulatan) vs ろ (polos).',
-      'Bunyi partikel khusus: は sebagai partikel dibaca "wa", へ sebagai partikel dibaca "e", dan を dibaca "o".',
-      'Perbedaan ukuran huruf: びょういん (byōin = rumah sakit, ょ kecil) vs びよういん (biyōin = salon kecantikan, よ besar).',
+      'Ukuran kecil vs besar: きゃ (kya, 1 ketukan) vs きや (ki-ya, 2 ketukan); びょういん (rumah sakit) vs びよういん (salon kecantikan).',
+      'Huruf ん mendapat 1 ketukan penuh (mora) dan bunyinya menyesuaikan konsonan sesudahnya (mis. sebelum p/b/m seperti さんぽ / しんぶん terdengar mendekati "m").',
     ],
     examples: [
       { japanese: 'びょういん vs びよういん', romaji: 'byōin vs biyōin', meaningId: 'rumah sakit vs salon', noteId: 'Perhatikan ukuran ょ kecil vs よ besar!' },

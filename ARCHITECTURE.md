@@ -95,3 +95,14 @@ Routing memakai `HashRouter` agar seluruh *deep link* bekerja 100% stabil di sta
 - **Palet Terkendali:** Kertas Washi (`#F9F7F2` terang) & Tinta Sumi (`#14171B` gelap), aksen Ai Indigo (`#1E4068`), Stempel Vermilion (`#C13C2F`), Matcha (`#2A6B4A`), dan Amber (`#9F5E15`).
 - **Heatmap Intensity Scale:** 4 tingkat warna kontras adaptif (`.heatmap-lvl-0` s.d. `.heatmap-lvl-3`) untuk mode terang maupun gelap.
 - **Anti-AI-Slop & Mobile-First:** Tanpa gradient ramai, tanpa glassmorphism, tanpa emoji pengganti ikon sistem (seluruh ikon memakai `lucide-react`), proteksi zero horizontal overflow pada layar 390px (`min-width: 0; max-width: 100%; overflow-wrap: anywhere`).
+
+---
+
+## 6. Arsitektur Sistem Kana Lengkap V2.1
+
+- **Dataset Terstruktur (`src/data/hiragana.ts`, `src/data/katakana.ts`):** Memisahkan secara eksplisit `BASIC` (46), `DAKUTEN_ONLY` (20), `HANDAKUTEN` (5), `YOUON_BASIC` (21), `VOICED_YOUON` (12 standar + 3 D-row langka bertanda `isRare`), dan `SPECIAL` (`っ`/`ゔ` pada Hiragana; `ッ`, `ー`, `ヴ`, serta 15 kombinasi bunyi asing `ファ–ヴォ` bertanda `isAdvanced` pada Katakana), dengan `counterpart` dua arah serta mempertahankan seluruh ID V1/V2 agar progres lama tidak hilang.
+- **Kurikulum 9 Pelajaran (`src/data/kanaLessons.ts` & `src/components/KanaLessonFlow.tsx`):** Menyajikan alur pembelajaran progresif dari pengantar dakuten, baris G/Z/D/B (termasuk kaidah resmi `ぢ`/`づ` pada `ちぢむ`/`つづく`), handakuten baris P dengan perbandingan 3 jalur (`Basic | Dakuten | Handakuten`), latihan gabungan, Yōon + kontras ukuran normal vs kecil (`きや vs きゃ`), hingga pelajaran opsional ke-9 (tidak memblokir kelulusan modul dasar).
+- **Mesin Kuis Deterministik 12 Mode (`src/services/kanaQuizEngine.ts`):** Menggunakan PRNG *seeded* (Mulberry32) sehingga 100% murni (kompatibel React 19 ESLint) dan dapat diuji unit; menjamin 4 pilihan bebas duplikasi pada seluruh 12 mode pengenalan beserta penjelasan bahasa Indonesia di setiap soal.
+- **Kana Writing Lab & Multi-Glyph KanjiVG (`src/components/StrokeOrderPlayer.tsx`, `src/pages/WritingLabPage.tsx`):** Menganimasikan kedua glyph penyusun kombinasi Yōon/serapan (`ぎゃ`, `ピュ`, `ファ`) secara berurutan dari data KanjiVG asli, serta menampilkan referensi bentuk jujur tanpa nomor goresan buatan untuk `ヴ`/`ゔ` yang memang belum tersedia di KanjiVG.
+- **Progres Granular Mandiri (`src/services/kanaProgress.ts`):** Menghitung status SRS (*New/Learning/Review/Mastered*) secara independen per kelompok (Dasar, Dakuten, Handakuten, Yōon Dasar, Voiced Yōon, Lanjutan Opsional) — penguasaan huruf dasar (`か`) tidak pernah otomatis menandai variasinya (`が`/`ぱ`) sebagai dikuasai.
+

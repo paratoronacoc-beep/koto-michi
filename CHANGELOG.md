@@ -4,6 +4,39 @@ Seluruh perubahan penting pada aplikasi **KotoMichi — Japanese Learning Compan
 
 ---
 
+## [2.1.0] — 2026-12-23 (Complete Hiragana & Katakana Learning System)
+
+### Ditambahkan & Ditingkatkan
+- **Dataset Kana Terstruktur & Lengkap (234 Entri Total — 0 Duplikat ID):**
+  - **Hiragana (109):** 46 Dasar (`あ–ん`), 20 Dakuten (`が–ぼ`), 5 Handakuten (`ぱ–ぽ`), 21 Yōon Dasar (`きゃ–りょ`), 12 Voiced & Semi-Voiced Yōon (`ぎゃ–ぴょ`), 3 Yōon Baris D Langka (`ぢゃ・ぢゅ・ぢょ`), serta 2 Kana Khusus (`っ`, langka `ゔ`).
+  - **Katakana (125):** 46 Dasar (`ア–ン`), 20 Dakuten (`ガ–ボ`), 5 Handakuten (`パ–ポ`), 21 Yōon Dasar (`キャ–リョ`), 12 Voiced & Semi-Voiced Yōon (`ギャ–ピョ`), 3 Yōon Baris D Langka (`ヂャ・ヂュ・ヂョ`), serta 18 Kana Khusus & Bunyi Asing (`ッ`, `ー`, `ヴ`, plus seluruh 15 kombinasi kata serapan: `ファ・フィ・フェ・フォ・ウィ・ウェ・ウォ・ティ・ディ・チェ・ジェ・ヴァ・ヴィ・ヴェ・ヴォ`).
+  - Metadata konsisten pada setiap karakter (`baseCharacter`, `baseRomaji`, `modification`, `soundGroup`, `level`, `counterpart` dua arah Hiragana↔Katakana, `isRare`, `isAdvanced`) sambil mempertahankan 100% ID V1/V2.
+- **Kurikulum 9 Pelajaran Bertahap (Hiragana & Katakana — `KanaLessonFlow`):**
+  1. Pengantar Dakuten (`゛` / *tenten*, 4 baris K/S/T/H).
+  2. Baris G (`が–ご` / `ガ–ゴ`).
+  3. Baris Z (`ざ–ぞ` / `ザ–ゾ`, fokus `し→じ` dan anti-tertukar `ジ vs ヅ`).
+  4. Baris D (`だ–ど` / `ダ–ド`) & penjelasan linguistik resmi `ぢ`/`づ` (romanisasi Hepburn `ji`/`zu`, pelafalan modern menyatu dengan `じ`/`ず`, tetapi tidak bebas dipertukarkan dalam ejaan baku seperti **`ちぢむ`** dan **`つづく`**).
+  5. Baris B (`ば–ぼ` / `バ–ボ`).
+  6. Handakuten (`゜` / *maru*) Baris P (`ぱ–ぽ` / `パ–ポ`) dengan **tabel perbandingan 3 jalur (`は/ば/ぱ`..`ほ/ぼ/ぽ` & `ハ/バ/パ`..`ホ/ボ/ポ`)**.
+  7. Latihan Gabungan Dasar + Dakuten + Handakuten (pasangan rawan tertukar).
+  8. Yōon, Dakuten Yōon & Handakuten Yōon + **kontras ukuran Kana Normal vs Kecil (`きや vs きゃ`, `しゆ vs しゅ`, `ぎや vs ぎゃ`, `ぴゆ vs ぴゅ`)** dengan audio dua sisi serta bagian terpisah Yōon Baris D langka.
+  9. Kana Lanjutan & Bunyi Khusus (**Opsional** — bukan syarat menyelesaikan modul dasar).
+- **Upgrade Kana Chart (6 Kelompok + Tabel Perbandingan Langsung):**
+  - Pengelompokan eksplisit: *Basic Kana*, *Dakuten*, *Handakuten*, *Yōon Dasar*, *Voiced & Semi-Voiced Yōon*, *Khusus & Bunyi Asing*, plus tab *Perbandingan Langsung* dan panel inspektor asal karakter (`か → が`), padanan aksara (`が ↔ ガ`), serta tautan penuh ke Writing Lab (`?char=ぎゃ`).
+- **Studio Kuis Kana 12 Mode (`kanaQuizEngine.ts` + `KanaQuizStudio.tsx`):**
+  - 12 mode pengenalan deterministik (Kana→Romaji, Romaji→Kana, Dasar→Modifikasi, Modifikasi→Dasar, Identifikasi Dakuten termasuk konsep Hepburn `じ vs ぢ`, Identifikasi Handakuten, Audio→Karakter, Karakter→Audio 4 tombol putar, Campuran Hiragana+Katakana dengan padanan `ぎゅ ↔ ギュ`, Pengenalan Yōon, Kana Kecil vs Normal, dan Latihan Membaca Kata) plus Flashcard FSRS, Tantangan 60 Detik, dan Karakter Sering Salah. Distraktor bebas duplikat dan disertai penjelasan di setiap soal.
+- **Integrasi Penuh Kana Writing Lab & Multi-Glyph Stroke Order Player:**
+  - 5 filter penulisan (*Dasar*, *Dakuten*, *Handakuten*, *Yōon*, *Khusus/Serapan*), panduan khusus penempatan tanda `゛` vs `゜`, animasi sekuensial KanjiVG untuk kombinasi 2 huruf (`ぎゃ`, `ピュ`, `ファ`), tata letak proporsi kanvas kiri + kana kecil kanan bawah, serta tampilan referensi jujur tanpa nomor goresan buatan untuk `ヴ`/`ゔ` yang belum memiliki jalur KanjiVG.
+- **Spaced Repetition Mandiri & Pelacakan Progres Granular:**
+  - Setiap variasi memiliki status penguasaan FSRS mandiri (`computeKanaScriptProgress`) yang ditampilkan terpisah (*Dasar*, *Dakuten*, *Handakuten*, *Yōon*, *Lanjutan Opsional*) di Modul Kana, Jalur Belajar (dengan auto-tracking), Beranda, Progres, dan Pusat Ulasan (termasuk paket enroll cepat +25 Dakuten/Handakuten).
+
+### Pengujian & Verifikasi (QA V2.1)
+- **Automated Tests (Vitest):** **36/36 tes lulus** (`5` file termasuk `kanaV21.test.ts` baru + seluruh regresi V1 & V2.0.0).
+- **Static Checks & Security:** `tsc -b` 0 error, `eslint` 0 error/warning, `npm audit --omit=dev` 0 vulnerability, PWA build (`dist/sw.js`, 43 precache entries) sukses.
+- **Browser QA (Desktop `1280×800` & Mobile `390×844`):** Seluruh alur V2.1 & regresi V2.0.0 terverifikasi dengan **0 console JS error** dan **`0px` horizontal overflow** di seluruh rute (termasuk perbaikan overflow dropdown `Cakupan` pada Studio Kuis mobile).
+
+---
+
 ## [2.0.0] — 2026-12-23 (Product Expansion & Learning Ecosystem)
 
 ### Ditambahkan

@@ -1,10 +1,23 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Circle, Clock } from 'lucide-react';
 import { LEARNING_PATH_STAGES } from '../data/curriculum';
-import { HIRAGANA_BASIC } from '../data/hiragana';
-import { KATAKANA_BASIC } from '../data/katakana';
+import {
+  HIRAGANA_BASIC,
+  HIRAGANA_DAKUTEN_ONLY,
+  HIRAGANA_HANDAKUTEN,
+  HIRAGANA_VOICED_YOUON,
+  HIRAGANA_YOUON_BASIC,
+} from '../data/hiragana';
+import {
+  KATAKANA_BASIC,
+  KATAKANA_DAKUTEN_ONLY,
+  KATAKANA_HANDAKUTEN,
+  KATAKANA_VOICED_YOUON,
+  KATAKANA_YOUON_BASIC,
+} from '../data/katakana';
 import { CULTURE_TOPICS } from '../data/culture';
+import { computeKanaScriptProgress } from '../services/kanaProgress';
 import { useApp } from '../context/AppContext';
 
 export const LearningPathPage: React.FC = () => {
@@ -14,33 +27,53 @@ export const LearningPathPage: React.FC = () => {
     setLastVisited('/jalur', 'Jalur Belajar Bertahap');
   }, [setLastVisited]);
 
+  const hiraganaProg = useMemo(
+    () => computeKanaScriptProgress('hiragana', state.srsCards),
+    [state.srsCards],
+  );
+  const katakanaProg = useMemo(
+    () => computeKanaScriptProgress('katakana', state.srsCards),
+    [state.srsCards],
+  );
+
   const isLessonAutoComplete = (lessonId: string, check?: { type: string; key: string }): boolean => {
     if (state.completedLessons.includes(lessonId)) return true;
     if (!check) return false;
     if (check.type === 'kana-row') {
       if (check.key === 'h-unit-1-3') {
-        const subset = HIRAGANA_BASIC.filter((k) => k.unitOrder <= 3);
-        return subset.every((k) => Boolean(state.srsCards[k.id]));
+        return HIRAGANA_BASIC.filter((k) => k.unitOrder <= 3).every((k) => Boolean(state.srsCards[k.id]));
       }
       if (check.key === 'h-unit-4-6') {
-        const subset = HIRAGANA_BASIC.filter((k) => k.unitOrder >= 4 && k.unitOrder <= 6);
-        return subset.every((k) => Boolean(state.srsCards[k.id]));
+        return HIRAGANA_BASIC.filter((k) => k.unitOrder >= 4 && k.unitOrder <= 6).every((k) => Boolean(state.srsCards[k.id]));
       }
       if (check.key === 'h-unit-7-10') {
-        const subset = HIRAGANA_BASIC.filter((k) => k.unitOrder >= 7 && k.unitOrder <= 10);
-        return subset.every((k) => Boolean(state.srsCards[k.id]));
+        return HIRAGANA_BASIC.filter((k) => k.unitOrder >= 7 && k.unitOrder <= 10).every((k) => Boolean(state.srsCards[k.id]));
+      }
+      if (check.key === 'h-dakuten') {
+        return HIRAGANA_DAKUTEN_ONLY.every((k) => Boolean(state.srsCards[k.id]));
+      }
+      if (check.key === 'h-handakuten') {
+        return HIRAGANA_HANDAKUTEN.every((k) => Boolean(state.srsCards[k.id]));
+      }
+      if (check.key === 'h-youon') {
+        const standard = [...HIRAGANA_YOUON_BASIC, ...HIRAGANA_VOICED_YOUON.filter((i) => !i.isRare)];
+        return standard.every((k) => Boolean(state.srsCards[k.id]));
       }
       if (check.key === 'k-unit-1-3') {
-        const subset = KATAKANA_BASIC.filter((k) => k.unitOrder <= 3);
-        return subset.every((k) => Boolean(state.srsCards[k.id]));
+        return KATAKANA_BASIC.filter((k) => k.unitOrder <= 3).every((k) => Boolean(state.srsCards[k.id]));
       }
       if (check.key === 'k-unit-4-6') {
-        const subset = KATAKANA_BASIC.filter((k) => k.unitOrder >= 4 && k.unitOrder <= 6);
-        return subset.every((k) => Boolean(state.srsCards[k.id]));
+        return KATAKANA_BASIC.filter((k) => k.unitOrder >= 4 && k.unitOrder <= 6).every((k) => Boolean(state.srsCards[k.id]));
       }
       if (check.key === 'k-unit-7-10') {
-        const subset = KATAKANA_BASIC.filter((k) => k.unitOrder >= 7 && k.unitOrder <= 10);
-        return subset.every((k) => Boolean(state.srsCards[k.id]));
+        return KATAKANA_BASIC.filter((k) => k.unitOrder >= 7 && k.unitOrder <= 10).every((k) => Boolean(state.srsCards[k.id]));
+      }
+      if (check.key === 'k-dakuten-handakuten') {
+        return [...KATAKANA_DAKUTEN_ONLY, ...KATAKANA_HANDAKUTEN].every((k) => Boolean(state.srsCards[k.id]));
+      }
+      if (check.key === 'k-youon') {
+        const standard = [...KATAKANA_YOUON_BASIC, ...KATAKANA_VOICED_YOUON.filter((i) => !i.isRare)];
+        return standard.every((k) => Boolean(state.srsCards[k.id]));
       }
     }
     if (check.type === 'culture-section') {
@@ -50,13 +83,10 @@ export const LearningPathPage: React.FC = () => {
     return false;
   };
 
-  const totalLessons = LEARNING_PATH_STAGES.reduce((acc, s) => acc + s.lessons.length, 0);
-  const completedCount = LEARNING_PATH_STAGES.reduce(
-    (acc, stage) =>
-      acc + stage.lessons.filter((l) => isLessonAutoComplete(l.id, l.targetCheck)).length,
-    0,
-  );
-  const overallPct = Math.round((completedCount / Math.max(1, totalLessons)) * 100);
+  // Optional advanced lessons never block core module completion
+  const requiredLessons = LEARNING_PATH_STAGES.flatMap((s) => s.lessons.filter((l) => !l.isOptional));
+  const completedRequiredCount = requiredLessons.filter((l) => isLessonAutoComplete(l.id, l.targetCheck)).length;
+  const overallPct = Math.round((completedRequiredCount / Math.max(1, requiredLessons.length)) * 100);
 
   return (
     <div className="stack-lg">
@@ -65,29 +95,39 @@ export const LearningPathPage: React.FC = () => {
           <div className="page-kicker">Kurikulum Terstruktur · Pemula Nol hingga Praktis</div>
           <h1>Jalur Belajar (Learning Path)</h1>
           <p className="page-lead">
-            Ikuti urutan belajar dari pengenalan aksara Hiragana &amp; Katakana, kosakata bertahap, tata bahasa dasar, percakapan nyata, hingga budaya hidup &amp; kerja di Jepang.
+            Ikuti urutan belajar dari pengenalan aksara Hiragana &amp; Katakana lengkap (46 dasar, dakuten, handakuten, yōon), kosakata bertahap, tata bahasa dasar, percakapan nyata, hingga budaya hidup &amp; kerja di Jepang.
           </p>
         </div>
 
-        <div className="surface-subtle" style={{ minWidth: 220 }}>
+        <div className="surface-subtle" style={{ minWidth: 230 }}>
           <div className="row-between" style={{ marginBottom: 6 }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Progres Jalur</span>
+            <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Progres Jalur Inti</span>
             <span className="mono" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-indigo)' }}>
-              {completedCount}/{totalLessons} ({overallPct}%)
+              {completedRequiredCount}/{requiredLessons.length} ({overallPct}%)
             </span>
           </div>
           <div className="progress-track">
             <div className="progress-fill matcha" style={{ width: `${overallPct}%` }} />
+          </div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 4 }}>
+            Materi bertanda Opsional tidak menjadi syarat lulus modul dasar.
           </div>
         </div>
       </header>
 
       <div className="stack-md">
         {LEARNING_PATH_STAGES.map((stage) => {
-          const doneInStage = stage.lessons.filter((l) =>
+          const reqInStage = stage.lessons.filter((l) => !l.isOptional);
+          const doneInStage = reqInStage.filter((l) =>
             isLessonAutoComplete(l.id, l.targetCheck),
           ).length;
-          const stagePct = Math.round((doneInStage / stage.lessons.length) * 100);
+          const stagePct = Math.round((doneInStage / Math.max(1, reqInStage.length)) * 100);
+          const kanaProg =
+            stage.module === 'hiragana'
+              ? hiraganaProg
+              : stage.module === 'katakana'
+                ? katakanaProg
+                : null;
 
           return (
             <section key={stage.id} className="surface stack-md" aria-labelledby={`stage-${stage.id}`}>
@@ -121,6 +161,17 @@ export const LearningPathPage: React.FC = () => {
                 />
               </div>
 
+              {/* Granular Kana Progress Summary inside Stage 1 & Stage 2 */}
+              {kanaProg && (
+                <div className="row-wrap" style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)', gap: 8 }}>
+                  <span className="tag">Dasar: {kanaProg.basic.started}/{kanaProg.basic.total}</span>
+                  <span className="tag">Dakuten (゛): {kanaProg.dakuten.started}/{kanaProg.dakuten.total}</span>
+                  <span className="tag">Handakuten (゜): {kanaProg.handakuten.started}/{kanaProg.handakuten.total}</span>
+                  <span className="tag">Yōon: {kanaProg.youonAllStandard.started}/{kanaProg.youonAllStandard.total}</span>
+                  <span className="tag tag-amber">Lanjutan (Ops.): {kanaProg.advanced.started}/{kanaProg.advanced.total}</span>
+                </div>
+              )}
+
               <div className="stack-sm">
                 {stage.lessons.map((lesson) => {
                   const done = isLessonAutoComplete(lesson.id, lesson.targetCheck);
@@ -150,7 +201,14 @@ export const LearningPathPage: React.FC = () => {
                           )}
                         </button>
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{lesson.title}</div>
+                          <div className="row-wrap" style={{ gap: 6 }}>
+                            <span style={{ fontWeight: 700, fontSize: '0.92rem' }}>{lesson.title}</span>
+                            {lesson.isOptional && (
+                              <span className="tag tag-amber" style={{ fontSize: '0.68rem' }}>
+                                Opsional
+                              </span>
+                            )}
+                          </div>
                           <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
                             {lesson.summary}
                           </div>

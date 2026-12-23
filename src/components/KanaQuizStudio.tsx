@@ -1,145 +1,33 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock, RefreshCw, Volume2, XCircle } from 'lucide-react';
-import type { KanaItem, KanaScript } from '../types';
-import { ALL_HIRAGANA, HIRAGANA_BASIC } from '../data/hiragana';
-import { ALL_KATAKANA, KATAKANA_BASIC } from '../data/katakana';
+import type { KanaScript } from '../types';
+import { ALL_HIRAGANA } from '../data/hiragana';
+import { ALL_KATAKANA } from '../data/katakana';
 import { useApp } from '../context/AppContext';
 import { createInitialCard, getTroubleCards, previewIntervals, type ReviewRating } from '../services/srs';
+import {
+  buildQuizQuestion,
+  getQuizPool,
+  QUIZ_MODE_LIST,
+  seededShuffle,
+  type QuizMode,
+  type ScopeFilter,
+} from '../services/kanaQuizEngine';
+import { getModificationLabel } from '../services/kanaProgress';
 import { AudioButton } from './AudioButton';
 
-type QuizMode =
-  | 'char-to-romaji'
-  | 'romaji-to-char'
-  | 'char-to-meaning'
-  | 'listening'
-  | 'flashcard'
-  | 'mixed-kana'
-  | 'timed'
-  | 'trouble-review'
-  | 'random-drill'
-  | 'reading-practice';
-
-type ScopeFilter = 'learned' | 'unit-1-3' | 'basic' | 'all';
-
-interface QuizQuestion {
-  item: KanaItem;
-  promptType: 'char' | 'romaji' | 'listening' | 'word-read' | 'word-meaning';
-  promptMain: string;
-  promptSub?: string;
-  options: { label: string; sub?: string; value: string }[];
-  correctValue: string;
-  explanationId: string;
-}
-
-const MODE_LIST: { id: QuizMode; label: string; desc: string }[] = [
-  { id: 'char-to-romaji', label: '1. Kana → Romaji', desc: 'Lihat karakter Jepang, pilih bunyi romaji yang tepat.' },
-  { id: 'romaji-to-char', label: '2. Romaji → Kana', desc: 'Lihat romaji, kenali bentuk karakter Jepangnya.' },
-  { id: 'char-to-meaning', label: '3. Kata Kana → Arti', desc: 'Kenali kata sederhana dari karakter dan pilih artinya.' },
-  { id: 'listening', label: '4. Mendengarkan', desc: 'Dengarkan pelafalan ja-JP lalu pilih karakter yang sesuai.' },
-  { id: 'flashcard', label: '5. Flashcard FSRS', desc: 'Uji ingatan mandiri dengan penjadwalan FSRS.' },
-  { id: 'mixed-kana', label: '6. Campuran Hiragana + Katakana', desc: 'Latihan gabungan kedua aksara sekaligus.' },
-  { id: 'timed', label: '7. Tantangan 60 Detik', desc: 'Uji kecepatan pengenalan selama 60 detik.' },
-  { id: 'trouble-review', label: '8. Karakter Sering Salah', desc: 'Fokus khusus pada karakter yang pernah keliru.' },
-  { id: 'random-drill', label: '9. Latihan Acak', desc: 'Campuran tipe soal secara acak tanpa batas.' },
-  { id: 'reading-practice', label: '10. Latihan Membaca Kata', desc: 'Baca kombinasi kata nyata (mis. さかな, コーヒー).' },
-];
-
-function shuffle<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-function buildQuestion(item: KanaItem, pool: KanaItem[], mode: QuizMode): QuizQuestion {
-  const effectiveMode: QuizMode =
-    mode === 'random-drill' || mode === 'mixed-kana' || mode === 'timed' || mode === 'trouble-review'
-      ? (['char-to-romaji', 'romaji-to-char'] as QuizMode[])[Math.floor(Math.random() * 2)]
-      : mode;
-
-  const distractors = shuffle(
-    pool.filter((p) => p.id !== item.id && p.romaji !== item.romaji),
-  ).slice(0, 3);
-
-  const candidates = shuffle([item, ...distractors]);
-
-  if (effectiveMode === 'romaji-to-char') {
-    return {
-      item,
-      promptType: 'romaji',
-      promptMain: item.romaji,
-      promptSub: item.script === 'hiragana' ? 'Pilih karakter Hiragana' : 'Pilih karakter Katakana',
-      options: candidates.map((c) => ({ label: c.char, value: c.id })),
-      correctValue: item.id,
-      explanationId: `${item.char} dibaca "${item.romaji}". ${item.mnemonicId}`,
-    };
-  }
-
-  if (effectiveMode === 'char-to-meaning') {
-    return {
-      item,
-      promptType: 'word-meaning',
-      promptMain: item.exampleWord.kana,
-      promptSub: `Fokus karakter: ${item.char}`,
-      options: candidates.map((c) => ({
-        label: c.exampleWord.meaningId,
-        sub: c.exampleWord.romaji,
-        value: c.id,
-      })),
-      correctValue: item.id,
-      explanationId: `${item.exampleWord.kana} (${item.exampleWord.romaji}) berarti "${item.exampleWord.meaningId}".`,
-    };
-  }
-
-  if (effectiveMode === 'reading-practice') {
-    return {
-      item,
-      promptType: 'word-read',
-      promptMain: item.exampleWord.kana,
-      promptSub: `Arti: ${item.exampleWord.meaningId}`,
-      options: candidates.map((c) => ({
-        label: c.exampleWord.romaji,
-        value: c.id,
-      })),
-      correctValue: item.id,
-      explanationId: `Kata ${item.exampleWord.kana} dibaca "${item.exampleWord.romaji}" (${item.exampleWord.meaningId}).`,
-    };
-  }
-
-  if (effectiveMode === 'listening') {
-    return {
-      item,
-      promptType: 'listening',
-      promptMain: item.char,
-      promptSub: 'Dengarkan pelafalan lalu pilih karakter yang tepat',
-      options: candidates.map((c) => ({ label: c.char, value: c.id })),
-      correctValue: item.id,
-      explanationId: `Suara "${item.romaji}" adalah karakter ${item.char}. ${item.pronunciationId}`,
-    };
-  }
-
-  // Default: char-to-romaji
-  return {
-    item,
-    promptType: 'char',
-    promptMain: item.char,
-    promptSub: item.rowLabel,
-    options: candidates.map((c) => ({ label: c.romaji, value: c.id })),
-    correctValue: item.id,
-    explanationId: `${item.char} dibaca "${item.romaji}". Contoh: ${item.exampleWord.kana} (${item.exampleWord.romaji} = ${item.exampleWord.meaningId}).`,
-  };
-}
+export type { QuizMode };
 
 interface KanaQuizStudioProps {
   script: KanaScript;
+  initialMode?: QuizMode;
 }
 
-export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
+export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script, initialMode }) => {
   const { state, speechStatus, recordQuizAnswer, recordSrsReview, speakJapanese } = useApp();
-  const [mode, setMode] = useState<QuizMode>('char-to-romaji');
-  const [scope, setScope] = useState<ScopeFilter>('basic');
+  const [mode, setMode] = useState<QuizMode>(initialMode ?? 'char-to-romaji');
+  const [scope, setScope] = useState<ScopeFilter>('all-standard');
+  const [roundSeed, setRoundSeed] = useState(101);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [sessionStats, setSessionStats] = useState({ total: 0, correct: 0 });
@@ -150,46 +38,23 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
   const [timeLeft, setTimeLeft] = useState(60);
   const [timedActive, setTimedActive] = useState(false);
 
-  const pool = useMemo<KanaItem[]>(() => {
-    if (mode === 'mixed-kana') {
-      return [...HIRAGANA_BASIC, ...KATAKANA_BASIC];
-    }
+  const pool = useMemo(
+    () => getQuizPool(script, mode, scope, state.srsCards),
+    [script, mode, scope, state.srsCards],
+  );
 
-    const baseAll = script === 'hiragana' ? ALL_HIRAGANA : ALL_KATAKANA;
-    const baseBasic = script === 'hiragana' ? HIRAGANA_BASIC : KATAKANA_BASIC;
-
-    if (mode === 'trouble-review') {
-      const troubleIds = new Set(getTroubleCards(state.srsCards, 30).map((c) => c.itemId));
-      const matched = baseAll.filter((item) => troubleIds.has(item.id));
-      return matched.length >= 4 ? matched : baseBasic.slice(0, 15);
-    }
-
-    if (scope === 'learned') {
-      const learned = baseAll.filter((item) => Boolean(state.srsCards[item.id]));
-      return learned.length >= 4 ? learned : baseBasic.slice(0, 15);
-    }
-    if (scope === 'unit-1-3') {
-      return baseBasic.filter((item) => item.unitOrder <= 3);
-    }
-    if (scope === 'all') {
-      return baseAll;
-    }
-    return baseBasic;
-  }, [mode, scope, script, state.srsCards]);
-
-  const deck = useMemo(() => shuffle(pool), [pool]);
-
-  const currentItem = deck[questionIndex % Math.max(1, deck.length)];
+  const flashDeck = useMemo(() => seededShuffle(pool, roundSeed + 5), [pool, roundSeed]);
+  const currentFlashItem = flashDeck[questionIndex % Math.max(1, flashDeck.length)];
 
   const currentQuestion = useMemo(() => {
-    if (!currentItem) return null;
-    return buildQuestion(currentItem, pool, mode);
-  }, [currentItem, pool, mode]);
+    if (mode === 'flashcard') return null;
+    return buildQuizQuestion(script, mode, pool, questionIndex, roundSeed);
+  }, [script, mode, pool, questionIndex, roundSeed]);
 
   // Auto-speak in listening mode
   useEffect(() => {
     if (mode === 'listening' && currentQuestion && !selectedOption) {
-      speakJapanese(currentQuestion.item.char);
+      speakJapanese(currentQuestion.audioToSpeak ?? currentQuestion.item.char);
     }
   }, [mode, currentQuestion, selectedOption, speakJapanese]);
 
@@ -211,6 +76,7 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
   const handleModeChange = (nextMode: QuizMode) => {
     setMode(nextMode);
     setQuestionIndex(0);
+    setRoundSeed((s) => s + 13);
     setSelectedOption(null);
     setFlashFlipped(false);
     setSessionStats({ total: 0, correct: 0 });
@@ -254,8 +120,8 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
   };
 
   const handleFlashcardRate = (rating: ReviewRating) => {
-    if (!currentItem) return;
-    recordSrsReview(currentItem.id, currentItem.script, rating);
+    if (!currentFlashItem) return;
+    recordSrsReview(currentFlashItem.id, currentFlashItem.script, rating);
     setSessionStats((prev) => ({
       total: prev.total + 1,
       correct: prev.correct + (rating >= 3 ? 1 : 0),
@@ -265,82 +131,140 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
   };
 
   const troubleCount = useMemo(() => {
-    const ids = new Set(getTroubleCards(state.srsCards, 50).map((c) => c.itemId));
+    const ids = new Set(getTroubleCards(state.srsCards, 60).map((c) => c.itemId));
     return (script === 'hiragana' ? ALL_HIRAGANA : ALL_KATAKANA).filter((i) => ids.has(i.id)).length;
   }, [state.srsCards, script]);
 
-  const activeCardRecord = currentItem
-    ? state.srsCards[currentItem.id] ?? createInitialCard(currentItem.id, currentItem.script)
+  const activeCardRecord = currentFlashItem
+    ? state.srsCards[currentFlashItem.id] ?? createInitialCard(currentFlashItem.id, currentFlashItem.script)
     : null;
   const intervals = activeCardRecord ? previewIntervals(activeCardRecord) : null;
+
+  const core12Modes = QUIZ_MODE_LIST.filter((m) => m.group === 'core12');
+  const studyModes = QUIZ_MODE_LIST.filter((m) => m.group === 'study');
+
+  const scopeApplies = ![
+    'basic-to-modified',
+    'modified-to-basic',
+    'dakuten-id',
+    'handakuten-id',
+    'yoon-recognition',
+    'small-kana',
+    'mixed-kana',
+    'trouble-review',
+  ].includes(mode);
 
   return (
     <div className="stack-lg">
       {/* Mode & Scope Configuration */}
       <div className="surface stack-md">
-        <div className="row-between" style={{ flexWrap: 'wrap' }}>
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <h3>Pilih Mode Latihan (10 Jenis)</h3>
+            <h3>Studio Latihan &amp; Kuis Kana (12 Mode Pengenalan + FSRS)</h3>
             <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-              Setiap jawaban langsung memperbarui jadwal pengulangan FSRS dan memberikan penjelasan bila keliru.
+              Mencakup dasar, dakuten (゛), handakuten (゜), Yōon, kana kecil vs normal, audio dua arah, serta padanan Hiragana ↔ Katakana.
             </p>
           </div>
 
-          <div className="row-wrap">
-            <label className="row-wrap" style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
+          {scopeApplies && (
+            <label
+              className="row-wrap"
+              style={{
+                fontSize: '0.82rem',
+                color: 'var(--ink-secondary)',
+                maxWidth: '100%',
+                minWidth: 0,
+                flex: '1 1 220px',
+              }}
+            >
               <span>Cakupan:</span>
               <select
                 className="select"
-                style={{ minHeight: 36, fontSize: '0.82rem' }}
+                style={{
+                  minHeight: 36,
+                  fontSize: '0.82rem',
+                  maxWidth: '100%',
+                  width: '100%',
+                  minWidth: 0,
+                  flex: '1 1 180px',
+                }}
                 value={scope}
                 onChange={(e) => {
                   setScope(e.target.value as ScopeFilter);
                   setQuestionIndex(0);
+                  setRoundSeed((s) => s + 7);
                   setSelectedOption(null);
                 }}
               >
+                <option value="all-standard">Lengkap Inti (Dasar–Yōon)</option>
                 <option value="basic">46 Karakter Dasar</option>
-                <option value="unit-1-3">Pemula: Unit 1–3 (15 huruf awal)</option>
-                <option value="learned">Hanya yang Sudah Dipelajari</option>
-                <option value="all">Lengkap (Dasar + Dakuten + Youon)</option>
+                <option value="dakuten">20 Dakuten (゛)</option>
+                <option value="handakuten">5 Handakuten (゜)</option>
+                <option value="youon">Yōon &amp; Voiced Yōon (33)</option>
+                <option value="special">Khusus &amp; Bunyi Asing (Ops.)</option>
+                <option value="learned">Hanya yang Aktif di SRS</option>
               </select>
             </label>
-          </div>
+          )}
         </div>
 
-        <div className="row-wrap" role="tablist" aria-label="Mode latihan pengenalan kana">
-          {MODE_LIST.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="tab"
-              aria-selected={mode === m.id}
-              className={`btn btn-sm ${mode === m.id ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => handleModeChange(m.id)}
-            >
-              {m.label}
-              {m.id === 'trouble-review' && troubleCount > 0 ? ` (${troubleCount})` : ''}
-            </button>
-          ))}
+        <div className="stack-sm">
+          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+            12 MODE PENGENALAN &amp; PEMAHAMAN
+          </div>
+          <div className="row-wrap" role="tablist" aria-label="12 mode latihan pengenalan kana">
+            {core12Modes.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="tab"
+                aria-selected={mode === m.id}
+                className={`btn btn-sm ${mode === m.id ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => handleModeChange(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-muted)', marginTop: 4 }}>
+            MODE ULASAN &amp; KECEPATAN
+          </div>
+          <div className="row-wrap" role="tablist" aria-label="Mode flashcard dan tantangan">
+            {studyModes.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="tab"
+                aria-selected={mode === m.id}
+                className={`btn btn-sm ${mode === m.id ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => handleModeChange(m.id)}
+              >
+                {m.label}
+                {m.id === 'trouble-review' && troubleCount > 0 ? ` (${troubleCount})` : ''}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Active Quiz or Flashcard Stage */}
-      {mode === 'flashcard' && currentItem && intervals ? (
+      {mode === 'flashcard' && currentFlashItem && intervals ? (
         <div className="flashcard-stage">
           <div className="row-wrap" style={{ justifyContent: 'center' }}>
             <span className="tag tag-indigo">Flashcard FSRS</span>
-            <span className="tag">{currentItem.rowLabel}</span>
+            <span className="tag">{currentFlashItem.rowLabel}</span>
+            <span className="tag">{getModificationLabel(currentFlashItem.modification)}</span>
             <span className="mono" style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
               Sesi ini: {sessionStats.total} kartu
             </span>
           </div>
 
-          <div className="jp-kana" style={{ fontSize: '5rem', margin: '8px 0' }}>
-            {currentItem.char}
+          <div className="jp-kana" style={{ fontSize: currentFlashItem.char.length > 1 ? '4rem' : '5rem', margin: '8px 0' }}>
+            {currentFlashItem.char}
           </div>
 
-          <AudioButton text={currentItem.char} label="Dengar Bunyi" />
+          <AudioButton text={currentFlashItem.char} label="Dengar Bunyi" />
 
           {!flashFlipped ? (
             <button
@@ -354,15 +278,21 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
             <div className="stack-md" style={{ width: '100%', maxWidth: 520 }}>
               <div className="surface-subtle stack-sm">
                 <div className="mono" style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--accent-indigo)' }}>
-                  {currentItem.romaji}
+                  {currentFlashItem.romaji}
                 </div>
-                <p style={{ fontSize: '0.9rem' }}>{currentItem.pronunciationId}</p>
+                {currentFlashItem.baseCharacter && (
+                  <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                    Asal: <strong className="jp-kana">{currentFlashItem.baseCharacter}</strong> ({currentFlashItem.baseRomaji}) →{' '}
+                    <strong className="jp-kana">{currentFlashItem.char}</strong>
+                  </p>
+                )}
+                <p style={{ fontSize: '0.9rem' }}>{currentFlashItem.pronunciationId}</p>
                 <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-                  <strong>Tips ingat:</strong> {currentItem.mnemonicId}
+                  <strong>Tips ingat:</strong> {currentFlashItem.mnemonicId}
                 </p>
                 <p style={{ fontSize: '0.84rem' }}>
-                  Contoh: <span className="jp">{currentItem.exampleWord.kana}</span> ({currentItem.exampleWord.romaji}) ={' '}
-                  {currentItem.exampleWord.meaningId}
+                  Contoh: <span className="jp">{currentFlashItem.exampleWord.kana}</span> ({currentFlashItem.exampleWord.romaji}) ={' '}
+                  {currentFlashItem.exampleWord.meaningId}
                 </p>
               </div>
 
@@ -395,7 +325,7 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
           <div className="surface stack-md">
             <div className="row-between" style={{ flexWrap: 'wrap' }}>
               <span className="tag tag-indigo">
-                {MODE_LIST.find((m) => m.id === mode)?.label}
+                {QUIZ_MODE_LIST.find((m) => m.id === mode)?.label}
               </span>
               <div className="row-wrap">
                 {mode === 'timed' && (
@@ -442,28 +372,33 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
                       <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => speakJapanese(currentQuestion.item.char)}
+                        onClick={() => speakJapanese(currentQuestion.audioToSpeak ?? currentQuestion.item.char)}
                       >
                         <Volume2 size={18} aria-hidden="true" />
                         <span>Putar Suara Karakter</span>
                       </button>
                       {(!speechStatus.supported || !speechStatus.hasJapaneseVoice) && (
                         <p className="callout amber" style={{ fontSize: '0.8rem', textAlign: 'left' }}>
-                          Suara sistem `ja-JP` belum terdeteksi di perangkat ini. Petunjuk pelafalan:{' '}
+                          Suara sistem ja-JP belum terdeteksi di perangkat ini. Petunjuk pelafalan:{' '}
                           <strong>&ldquo;{currentQuestion.item.romaji}&rdquo;</strong> —{' '}
                           {currentQuestion.item.pronunciationId}
                         </p>
                       )}
+                    </div>
+                  ) : currentQuestion.promptType === 'text' ? (
+                    <div style={{ fontSize: '1.18rem', fontWeight: 700, lineHeight: 1.5, maxWidth: 560, margin: '0 auto' }}>
+                      {currentQuestion.promptMain}
                     </div>
                   ) : (
                     <div
                       className={currentQuestion.promptType === 'romaji' ? 'mono' : 'jp-kana'}
                       style={{
                         fontSize:
-                          currentQuestion.promptType === 'word-read' ||
-                          currentQuestion.promptType === 'word-meaning'
-                            ? '2.6rem'
-                            : '4.5rem',
+                          currentQuestion.promptType === 'word-read'
+                            ? '2.5rem'
+                            : currentQuestion.promptMain.length > 2
+                              ? '3.2rem'
+                              : '4.4rem',
                         fontWeight: 700,
                         lineHeight: 1.2,
                       }}
@@ -473,43 +408,98 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
                   )}
                 </div>
 
-                <div className="quiz-options">
-                  {currentQuestion.options.map((opt) => {
-                    const isSelected = selectedOption === opt.value;
-                    const isCorrectOpt = opt.value === currentQuestion.correctValue;
-                    let cls = 'quiz-option';
-                    if (selectedOption) {
-                      if (isCorrectOpt) cls += ' correct';
-                      else if (isSelected) cls += ' incorrect';
-                    }
+                {/* MODE 8 Special UI: Character -> Audio (Playable Audio Options) */}
+                {currentQuestion.promptType === 'char-to-audio' ? (
+                  <div className="stack-sm">
+                    {(!speechStatus.supported || !speechStatus.hasJapaneseVoice) && (
+                      <p className="callout amber" style={{ fontSize: '0.8rem' }}>
+                        Suara sistem ja-JP tidak terdeteksi di peramban ini — petunjuk pelafalan romaji ditampilkan pada setiap pilihan agar latihan tetap dapat dikerjakan secara offline.
+                      </p>
+                    )}
+                    <div className="two-col-grid">
+                      {currentQuestion.options.map((opt) => {
+                        const isSelected = selectedOption === opt.value;
+                        const isCorrectOpt = opt.value === currentQuestion.correctValue;
+                        let borderColor = 'var(--border-hairline)';
+                        if (selectedOption) {
+                          if (isCorrectOpt) borderColor = 'var(--accent-matcha)';
+                          else if (isSelected) borderColor = 'var(--accent-vermilion)';
+                        }
+                        return (
+                          <div
+                            key={opt.value}
+                            className="surface-subtle stack-sm"
+                            style={{ border: `2px solid ${borderColor}`, padding: 12 }}
+                          >
+                            <div className="row-between">
+                              <strong>{opt.label}</strong>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => speakJapanese(opt.audioText ?? '')}
+                              >
+                                <Volume2 size={14} aria-hidden="true" />
+                                <span>Putar</span>
+                              </button>
+                            </div>
+                            {(!speechStatus.supported || !speechStatus.hasJapaneseVoice || selectedOption) && (
+                              <div className="mono" style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+                                Bunyi: &ldquo;{opt.audioFallbackHint}&rdquo;
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              className={`btn btn-sm ${
+                                selectedOption && isCorrectOpt ? 'btn-primary' : 'btn-secondary'
+                              }`}
+                              disabled={Boolean(selectedOption)}
+                              onClick={() => handleAnswer(opt.value)}
+                            >
+                              Pilih {opt.label}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="quiz-options">
+                    {currentQuestion.options.map((opt) => {
+                      const isSelected = selectedOption === opt.value;
+                      const isCorrectOpt = opt.value === currentQuestion.correctValue;
+                      let cls = 'quiz-option';
+                      if (selectedOption) {
+                        if (isCorrectOpt) cls += ' correct';
+                        else if (isSelected) cls += ' incorrect';
+                      }
 
-                    const isCharOption =
-                      currentQuestion.promptType === 'romaji' ||
-                      currentQuestion.promptType === 'listening';
+                      const isShortKana =
+                        opt.label.length <= 4 && /[\u3040-\u30ff]/.test(opt.label);
 
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        className={cls}
-                        disabled={Boolean(selectedOption)}
-                        onClick={() => handleAnswer(opt.value)}
-                      >
-                        <span
-                          className={isCharOption ? 'jp-kana' : undefined}
-                          style={{ fontSize: isCharOption ? '1.9rem' : '1rem' }}
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          className={cls}
+                          disabled={Boolean(selectedOption)}
+                          onClick={() => handleAnswer(opt.value)}
                         >
-                          {opt.label}
-                        </span>
-                        {opt.sub && state.settings.showRomaji && (
-                          <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                            {opt.sub}
+                          <span
+                            className={isShortKana ? 'jp-kana' : undefined}
+                            style={{ fontSize: isShortKana ? '1.8rem' : '0.96rem' }}
+                          >
+                            {opt.label}
                           </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                          {opt.sub && state.settings.showRomaji && (
+                            <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                              {opt.sub}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {selectedOption && (
                   <div
@@ -526,11 +516,17 @@ export const KanaQuizStudio: React.FC<KanaQuizStudioProps> = ({ script }) => {
                       <strong>
                         {selectedOption === currentQuestion.correctValue
                           ? 'Benar!'
-                          : `Belum tepat — jawaban benar adalah ${currentQuestion.item.char} (${currentQuestion.item.romaji})`}
+                          : `Belum tepat — jawaban benar adalah ${
+                              currentQuestion.options.find((o) => o.value === currentQuestion.correctValue)?.label ??
+                              currentQuestion.item.char
+                            }`}
                       </strong>
                       <p style={{ fontSize: '0.88rem' }}>{currentQuestion.explanationId}</p>
                       <div className="row-wrap">
-                        <AudioButton text={currentQuestion.item.exampleWord.kana} label="Dengar Contoh Kata" />
+                        <AudioButton
+                          text={currentQuestion.audioToSpeak ?? currentQuestion.item.exampleWord.kana}
+                          label="Dengar Audio"
+                        />
                         <button type="button" className="btn btn-primary btn-sm" onClick={handleNext}>
                           Soal Berikutnya
                         </button>

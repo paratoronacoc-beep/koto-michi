@@ -1,5 +1,21 @@
 export type KanaScript = 'hiragana' | 'katakana';
-export type KanaGroup = 'basic' | 'dakuten' | 'handakuten' | 'youon';
+export type KanaGroup =
+  | 'basic'
+  | 'dakuten'
+  | 'handakuten'
+  | 'youon'
+  | 'voiced-youon'
+  | 'special';
+export type KanaModification =
+  | 'none'
+  | 'dakuten'
+  | 'handakuten'
+  | 'youon'
+  | 'dakuten-youon'
+  | 'handakuten-youon'
+  | 'special'
+  | 'foreign';
+export type KanaLevel = 'beginner' | 'intermediate' | 'advanced';
 export type MasteryLevel = 'new' | 'learning' | 'review' | 'mastered';
 
 export interface KanaExampleWord {
@@ -20,6 +36,14 @@ export interface KanaItem {
   row: string;
   rowLabel: string;
   unitOrder: number;
+  baseCharacter?: string;
+  baseRomaji?: string;
+  modification?: KanaModification;
+  soundGroup?: string;
+  level?: KanaLevel;
+  counterpart?: string;
+  isRare?: boolean;
+  isAdvanced?: boolean;
   exampleWord: KanaExampleWord;
   confusableWith?: string[];
   notesId?: string;
@@ -470,6 +494,7 @@ export interface LearningPathStage {
     title: string;
     summary: string;
     route: string;
+    isOptional?: boolean;
     targetCheck?: {
       type: 'kana-row' | 'vocab-cat' | 'culture-section' | 'manual';
       key: string;

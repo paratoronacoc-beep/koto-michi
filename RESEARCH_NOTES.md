@@ -178,3 +178,18 @@ Untuk ekspansi **Koto V2** (Streak, Focus Timer, Study League, 260 Kosakata, 26 
 - **Akurasi Timer:** Menghindari *drift* dan *throttling* tab browser dengan menghitung durasi dari selisih timestamp nyata (`accumulatedMs + (nowMs - runningSinceMs)`), auto-pause pada `visibilitychange`, dan *idle detection* yang wajar (default 10 menit).
 - **Study League Tanpa Backend Cloud:** Karena lingkungan kerja belum terhubung dengan project Firebase/GCP, Koto V2 **sengaja tidak memalsukan data pengguna lain**. Study League dibangun dengan mode **opt-in Local-First** (Personal Ranking + Peer-Share Friends Ranking melalui kartu JSON tervalidasi tanpa PII/email, batas wajar 180 menit/hari) disertai [`firestore.rules`](./firestore.rules) yang siap dipakai ketika backend Firebase diaktifkan.
 
+---
+
+## 8. Validasi Linguistik & Audit Cakupan KanjiVG V2.1 (23 Desember 2026)
+
+1. **Kaidah Ejaan Modern `じ/ぢ` dan `ず/づ` (*Gendai Kanazukai* — Agency for Cultural Affairs / Bunkacho):**
+   - Referensi: Agency for Cultural Affairs of Japan — *Gendai Kanazukai (現代仮名遣い)* (https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/gendaikana/index.html) dan NHK *Easy Japanese* (https://www.nhk.or.jp/lesson/).
+   - *Fakta linguistik terverifikasi:* Dalam bahasa Jepang standar modern (romanisasi Hepburn), `ぢ` dan `づ` umumnya ditulis `ji` dan `zu` serta dilafalkan sama dengan `じ` dan `ず`, namun keduanya **tidak dapat saling menggantikan secara sembarangan** dalam ejaan baku — `ぢ`/`づ` wajib digunakan pada pengulangan bunyi baris T dalam satu kata (mis. `ちぢむ`, `つづく`) serta kata majemuk dengan rendaku yang unsur keduanya jelas berawal `ち`/`つ` (mis. `はなぢ`, `みかづき`, `かんづめ`).
+2. **Kombinasi Bunyi Asing Katakana (*Gairaigo no Hyōki* — Agency for Cultural Affairs):**
+   - Referensi: Agency for Cultural Affairs of Japan — *Gairaigo no Hyōki (外来語の表記)* (https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/gairaigo/index.html).
+   - *Fakta linguistik terverifikasi:* Kombinasi seperti `ファ・フィ・フェ・フォ`, `ウィ・ウェ・ウォ`, `ティ・ディ・チェ・ジェ`, dan `ヴァ・ヴィ・ヴェ・ヴォ` merupakan aturan penulisan kombinasi huruf dasar + vokal kecil untuk merepresentasikan bunyi serapan asing (bukan penambahan jumlah 46 karakter dasar). Penggunaan `ゔ` dalam Hiragana sangat tidak umum sehingga disajikan sebagai materi pengetahuan tambahan opsional.
+3. **Audit Cakupan KanjiVG (`src/data/strokeOrder.json` — 161 Glyph, CC BY-SA 3.0):**
+   - Terverifikasi 100% tersedia untuk seluruh 142 huruf tunggal (46+20+5 Hiragana & 46+20+5 Katakana), seluruh kana kecil (`ぁぃぅぇぉ ゃゅょ っ` & `ァィゥェォ ャュョ ッ`), dan `ー` — sehingga seluruh kombinasi 2-huruf Yōon dan bunyi serapan (`ぎゃ`, `ピュ`, `ファ`, `ティ`, `チェ`) dapat dianimasikan sekuensial dengan jalur KanjiVG autentik.
+   - Hanya `ヴ` (U+30F4) dan `ゔ` (U+3094) yang tidak tersedia dalam dataset KanjiVG kami; demi kejujuran pedagogis, `StrokeOrderPlayer` dan `WritingLabPage` menampilkan referensi bentuk secara transparan tanpa mengarang nomor maupun arah goresan.
+
+
