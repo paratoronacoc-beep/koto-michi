@@ -23,6 +23,7 @@ import {
   STUDY_CATEGORIES,
 } from '../services/timer';
 import { formatDateKeyId, formatDurationId } from '../services/dateUtils';
+import { StreakFlameEmblem, StreakMiniFlame } from '../components/StreakFlameEmblem';
 
 const MOTIVATIONAL_QUOTES = [
   { jp: '継続は力なり', romaji: 'Keizoku wa chikara nari', id: 'Konsistensi adalah kekuatan sejati.' },
@@ -234,57 +235,86 @@ export const FocusTimerPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="surface-subtle" style={{ minWidth: 230 }}>
-          <div className="row-between" style={{ marginBottom: 6 }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>Target Harian ({streakSummary.todayKey})</span>
-            <span className="mono" style={{ fontSize: '0.82rem', fontWeight: 700, color: streakSummary.todayQualified ? 'var(--accent-matcha)' : 'var(--accent-indigo)' }}>
+        <div className="surface-subtle stack-sm" style={{ minWidth: 245, gap: 6 }}>
+          <div className="row-between">
+            <span className="row" style={{ gap: 5, fontSize: '0.78rem', fontWeight: 700 }}>
+              <StreakMiniFlame
+                active={streakSummary.currentStreak > 0 || streakSummary.todayFocusedSeconds > 0}
+                size={16}
+              />
+              <span>Target Harian ({streakSummary.todayKey})</span>
+            </span>
+            <span className="mono" style={{ fontSize: '0.82rem', fontWeight: 800, color: streakSummary.todayQualified ? 'var(--accent-matcha)' : 'var(--accent-vermilion)' }}>
               {streakSummary.todayFocusedMinutes}/{streakSummary.targetMinutes}m
             </span>
           </div>
-          <div className="progress-track">
+          <div className="streak-fuel-track" style={{ height: 9 }}>
             <div
-              className={`progress-fill${streakSummary.todayQualified ? ' matcha' : ''}`}
-              style={{ width: `${streakSummary.todayProgressPct}%` }}
+              className={`streak-fuel-fill${streakSummary.todayQualified ? ' qualified' : ''}`}
+              style={{
+                width: `${
+                  streakSummary.todayFocusedSeconds > 0
+                    ? Math.max(4, streakSummary.todayProgressPct)
+                    : 0
+                }%`,
+              }}
             />
           </div>
-          <div className="row-between" style={{ marginTop: 6, fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
-            <span>Streak: {streakSummary.currentStreak} hari</span>
+          <div className="row-between" style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
+            <span>Streak: <strong className="mono">{streakSummary.currentStreak} hari</strong></span>
             <span>Zona: {state.settings.timeZone}</span>
           </div>
         </div>
       </header>
 
-      {/* Completion Summary Banner */}
+      {/* Celebratory Streak Completion Banner */}
       {completedSummary && (
-        <section className="callout matcha" role="status" aria-live="polite">
-          <CheckCircle2 size={22} color="var(--accent-matcha)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-          <div className="stack-sm" style={{ flex: 1 }}>
-            <h2 style={{ fontSize: '1.1rem', color: 'var(--accent-matcha)' }}>
-              Sesi Belajar Selesai &amp; Tersimpan!
-            </h2>
-            <div className="row-wrap" style={{ fontSize: '0.9rem' }}>
-              <span className="tag tag-matcha">Durasi: {formatDurationId(completedSummary.focusedSeconds)}</span>
-              <span className="tag">
-                Kategori: {STUDY_CATEGORIES.find((c) => c.id === completedSummary.category)?.label}
-              </span>
-              <span className="tag tag-indigo">
-                Total hari ini: {streakSummary.todayFocusedMinutes} menit
-              </span>
-              <span className="tag tag-amber">
-                Streak saat ini: {streakSummary.currentStreak} hari
-              </span>
-            </div>
-            <div className="row-wrap" style={{ marginTop: 4 }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => setCompletedSummary(null)}
-              >
-                Lanjut Sesi Baru
-              </button>
-              <Link to="/progres" className="btn btn-secondary btn-sm">
-                Lihat Statistik Belajar
-              </Link>
+        <section
+          className={`streak-hero${streakSummary.todayQualified ? ' is-blazing' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="streak-hero-ribbon" aria-hidden="true" />
+          <div className="row-wrap" style={{ alignItems: 'center', gap: 18 }}>
+            <StreakFlameEmblem
+              currentStreak={streakSummary.currentStreak}
+              todayProgressPct={streakSummary.todayProgressPct}
+              todayQualified={streakSummary.todayQualified}
+              todayFocusedSeconds={streakSummary.todayFocusedSeconds}
+              size={74}
+              autoBurst
+            />
+            <div className="stack-sm" style={{ flex: 1, minWidth: 220 }}>
+              <div className="row-wrap" style={{ gap: 6 }}>
+                <CheckCircle2 size={18} color="var(--accent-matcha)" aria-hidden="true" />
+                <h2 style={{ fontSize: '1.15rem', color: 'var(--accent-matcha)' }}>
+                  Sesi Belajar Selesai &amp; Tersimpan!
+                </h2>
+              </div>
+              <div className="row-wrap" style={{ fontSize: '0.88rem' }}>
+                <span className="tag tag-matcha">Durasi: {formatDurationId(completedSummary.focusedSeconds)}</span>
+                <span className="tag">
+                  Kategori: {STUDY_CATEGORIES.find((c) => c.id === completedSummary.category)?.label}
+                </span>
+                <span className="tag tag-indigo">
+                  Total hari ini: {streakSummary.todayFocusedMinutes}/{streakSummary.targetMinutes}m
+                </span>
+                <span className="tag tag-vermilion">
+                  Streak saat ini: {streakSummary.currentStreak} hari
+                </span>
+              </div>
+              <div className="row-wrap" style={{ marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setCompletedSummary(null)}
+                >
+                  Lanjut Sesi Baru
+                </button>
+                <Link to="/progres" className="btn btn-secondary btn-sm">
+                  Lihat Statistik Belajar
+                </Link>
+              </div>
             </div>
           </div>
         </section>

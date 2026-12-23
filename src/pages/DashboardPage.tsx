@@ -3,9 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   Compass,
-  Flame,
   Globe2,
   MessageSquare,
   PenTool,
@@ -22,8 +20,9 @@ import { DIALOGUE_SCENARIOS } from '../data/conversation';
 import { GRAMMAR_POINTS } from '../data/grammar';
 import { buildActivityHeatmap } from '../services/streak';
 import { computeKanaScriptProgress } from '../services/kanaProgress';
-import { formatDateKeyId, formatDurationId } from '../services/dateUtils';
+import { formatDurationId } from '../services/dateUtils';
 import { ActivityHeatmap } from '../components/ActivityHeatmap';
+import { StreakHeroCard } from '../components/StreakHeroCard';
 
 export const DashboardPage: React.FC = () => {
   const { state, dueCards, todayActivity, streakSummary, streakAchievements } = useApp();
@@ -207,139 +206,15 @@ export const DashboardPage: React.FC = () => {
       </header>
 
       {/* ================================================================= */}
-      {/* KOTO V2 STREAK DASHBOARD HERO                                     */}
+      {/* KOTO LIVING FLAME STREAK DASHBOARD HERO                           */}
       {/* ================================================================= */}
       {state.settings.showConsistency && (
-        <section
-          className="surface stack-md"
-          aria-labelledby="streak-hero-heading"
-          style={{
-            borderLeft: `4px solid ${
-              streakSummary.todayQualified ? 'var(--accent-matcha)' : 'var(--accent-vermilion)'
-            }`,
-          }}
-        >
-          <div className="row-between" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
-            <div className="stack-sm" style={{ gap: 4 }}>
-              <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--ink-muted)' }}>
-                CURRENT STREAK · KALENDER LOKAL ({state.settings.timeZone})
-              </div>
-              <div className="row" style={{ gap: 10, alignItems: 'baseline' }}>
-                <Flame
-                  size={28}
-                  color={streakSummary.currentStreak > 0 ? 'var(--accent-vermilion)' : 'var(--ink-muted)'}
-                  aria-hidden="true"
-                />
-                <h2 id="streak-hero-heading" style={{ fontSize: '2rem', lineHeight: 1.1 }}>
-                  {streakSummary.currentStreak} HARI
-                </h2>
-                {streakSummary.todayQualified ? (
-                  <span className="tag tag-matcha">Target Hari Ini Tercapai</span>
-                ) : (
-                  <span className="tag tag-amber">Belum Capai Target Hari Ini</span>
-                )}
-              </div>
-              <div className="row-wrap" style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', gap: 16 }}>
-                <span>
-                  Rekor terpanjang: <strong className="mono">{streakSummary.longestStreak} hari</strong>
-                </span>
-                <span>
-                  Total hari aktif: <strong className="mono">{streakSummary.totalActiveDays} hari</strong>
-                </span>
-                <span>
-                  Terakhir belajar:{' '}
-                  <strong>
-                    {streakSummary.lastStudyDateKey
-                      ? formatDateKeyId(streakSummary.lastStudyDateKey)
-                      : 'Belum ada sesi'}
-                  </strong>
-                </span>
-              </div>
-            </div>
-
-            <div className="stack-sm" style={{ minWidth: 230, flex: '0 1 320px' }}>
-              <div className="row-between" style={{ fontSize: '0.82rem' }}>
-                <span style={{ fontWeight: 600 }}>Fokus Hari Ini</span>
-                <span className="mono" style={{ fontWeight: 700, color: 'var(--accent-indigo)' }}>
-                  {formatDurationId(streakSummary.todayFocusedSeconds)} / {streakSummary.targetMinutes}m (
-                  {streakSummary.todayProgressPct}%)
-                </span>
-              </div>
-              <div className="progress-track" style={{ height: 10 }}>
-                <div
-                  className={`progress-fill${streakSummary.todayQualified ? ' matcha' : ' vermilion'}`}
-                  style={{ width: `${streakSummary.todayProgressPct}%` }}
-                />
-              </div>
-              <div className="row-between" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                <span>Streak dihitung dari sesi belajar nyata, bukan sekadar membuka halaman.</span>
-              </div>
-            </div>
-          </div>
-
-          {streakSummary.todayQualified && (
-            <div className="callout matcha" role="status">
-              <CheckCircle2 size={18} color="var(--accent-matcha)" aria-hidden="true" />
-              <span style={{ fontSize: '0.86rem' }}>
-                <strong>Target fokus harian ({streakSummary.targetMinutes} menit) terpenuhi!</strong> Hari ini tercatat sebagai hari kualifikasi streak Anda.
-              </span>
-            </div>
-          )}
-
-          {/* Weekly Activity Calendar (Mon–Sun) */}
-          <div className="stack-sm">
-            <div className="row-between">
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
-                Kalender Aktivitas Minggu Ini (Senin–Minggu)
-              </span>
-              <Link to="/progres" className="btn btn-ghost btn-sm">
-                Statistik &amp; {unlockedStreakCount}/{streakAchievements.length} Pencapaian
-              </Link>
-            </div>
-            <div className="streak-week-grid">
-              {streakSummary.weeklyCalendar.map((day) => {
-                const statusLabel =
-                  day.status === 'completed'
-                    ? 'Selesai'
-                    : day.status === 'today'
-                      ? 'Hari Ini'
-                      : day.status === 'partial'
-                        ? `${day.focusedMinutes}m`
-                        : day.status === 'upcoming'
-                          ? '—'
-                          : 'Kosong';
-                return (
-                  <div
-                    key={day.dateKey}
-                    className={`streak-day-tile ${day.status}`}
-                    title={`${day.dayName} (${day.dateKey}): ${day.focusedMinutes} menit`}
-                  >
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
-                      {day.dayShort}
-                    </span>
-                    {day.status === 'completed' ? (
-                      <CheckCircle2 size={17} color="var(--accent-matcha)" aria-hidden="true" />
-                    ) : (
-                      <span
-                        className="mono"
-                        style={{
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                          color: day.status === 'today' ? 'var(--accent-indigo)' : 'var(--ink-muted)',
-                        }}
-                      >
-                        {day.focusedMinutes > 0 ? `${day.focusedMinutes}m` : '·'}
-                      </span>
-                    )}
-                    <span style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>
-                      {statusLabel}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <StreakHeroCard
+          streakSummary={streakSummary}
+          timeZone={state.settings.timeZone}
+          unlockedAchievementsCount={unlockedStreakCount}
+          totalAchievementsCount={streakAchievements.length}
+        />
       )}
 
       {/* Unified Editorial Metric Strip */}

@@ -4,6 +4,15 @@ Seluruh perubahan penting pada aplikasi **KotoMichi — Japanese Learning Compan
 
 ---
 
+## [2.1.1] — 2026-12-23 (Living Flame Streak Redesign & Animations)
+
+### Ditingkatkan
+- **Medali Api Hidup (`StreakFlameEmblem` & `StreakMiniFlame`):** Mengganti ikon statis dengan animasi vektor multi-lapisan 3 tingkat (lidah api luar *vermilion*, lidah tengah emas-amber, inti bercahaya, percikan bara naik, cincin progres fokus melingkar SVG, serta interaksi klik memicu gelombang nyala *ignite ripple*; penuh dukungan `prefers-reduced-motion`).
+- **Streak Hero Editorial Baru (`StreakHeroCard`):** Latar hangat *washi-ember* (adaptif mode terang & gelap), angka streak besar kontras tinggi, stempel peringkat api Jepang (`初火` / `灯` / `炎` / `烈火` / `不滅`), bilah bahan bakar fokus dengan kilau halus (*shimmer*), tombol cepat `Nyalakan Streak`, dan **Jejak Api Mingguan (Senin–Minggu)** berupa simpul lingkaran terhubung dengan garis oranye menyala pada hari beruntun.
+- **Perayaan Sesi & Badge Navigasi:** Banner selesai sesi di `Koto Focus` kini menampilkan animasi `StreakFlameEmblem` otomatis, sementara footer sidebar desktop dan header mobile menampilkan pil streak beranimasi (`streak-nav-pill`).
+
+---
+
 ## [2.1.0] — 2026-12-23 (Complete Hiragana & Katakana Learning System)
 
 ### Ditambahkan & Ditingkatkan

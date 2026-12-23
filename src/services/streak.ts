@@ -313,3 +313,24 @@ export function computeStreakAchievements(
     },
   ];
 }
+
+export type FlameState = 'blazing' | 'kindling' | 'ready';
+
+export function resolveFlameState(
+  currentStreak: number,
+  todayQualified: boolean,
+  todayFocusedSeconds: number,
+): FlameState {
+  if (todayQualified) return 'blazing';
+  if (currentStreak > 0 || todayFocusedSeconds > 0) return 'kindling';
+  return 'ready';
+}
+
+export function getFlameRank(streak: number): { jp: string; romaji: string; label: string } {
+  if (streak >= 100) return { jp: '不滅', romaji: 'Fumetsu', label: 'Api Abadi' };
+  if (streak >= 30) return { jp: '烈火', romaji: 'Rekka', label: 'Kobaran Kuat' };
+  if (streak >= 7) return { jp: '炎', romaji: 'Honō', label: 'Api Menyala' };
+  if (streak >= 3) return { jp: '灯', romaji: 'Tomoshibi', label: 'Lentera Konsisten' };
+  return { jp: '初火', romaji: 'Hatsubi', label: 'Percikan Awal' };
+}
+

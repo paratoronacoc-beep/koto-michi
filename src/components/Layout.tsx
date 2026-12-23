@@ -4,7 +4,6 @@ import {
   BarChart3,
   BookOpen,
   Compass,
-  Flame,
   Globe2,
   Home,
   Languages,
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PwaUpdatePrompt } from './PwaUpdatePrompt';
+import { StreakMiniFlame } from './StreakFlameEmblem';
 
 interface NavSection {
   title: string;
@@ -140,10 +140,17 @@ export const Layout: React.FC = () => {
         </div>
         {renderNavContent()}
         <div className="sidebar-footer">
-          <span className="row" style={{ gap: 4 }}>
-            <Flame size={14} color="var(--accent-vermilion)" aria-hidden="true" />
-            <span>{streakSummary.currentStreak} hari</span>
-          </span>
+          <NavLink
+            to="/fokus"
+            className={`streak-nav-pill${streakSummary.currentStreak > 0 || streakSummary.todayQualified ? ' is-lit' : ''}`}
+            title="Lihat target fokus & nyalakan streak"
+          >
+            <StreakMiniFlame
+              active={streakSummary.currentStreak > 0 || streakSummary.todayFocusedSeconds > 0}
+              size={16}
+            />
+            <span className="mono">{streakSummary.currentStreak} hari</span>
+          </NavLink>
           <span className="mono">{isOnline ? 'Siap Offline' : 'Offline'}</span>
         </div>
       </aside>
@@ -163,20 +170,34 @@ export const Layout: React.FC = () => {
                 KotoMichi
               </span>
               <span className="brand-sub" style={{ fontSize: '0.68rem' }}>
-                ことみち · {streakSummary.currentStreak}h streak
+                ことみち · V2.1
               </span>
             </div>
           </NavLink>
 
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Buka menu lengkap"
-            aria-expanded={drawerOpen}
-          >
-            <Menu size={20} aria-hidden="true" />
-          </button>
+          <div className="row" style={{ gap: 6 }}>
+            <NavLink
+              to="/fokus"
+              className={`streak-nav-pill${streakSummary.currentStreak > 0 || streakSummary.todayQualified ? ' is-lit' : ''}`}
+              aria-label={`Streak saat ini ${streakSummary.currentStreak} hari`}
+            >
+              <StreakMiniFlame
+                active={streakSummary.currentStreak > 0 || streakSummary.todayFocusedSeconds > 0}
+                size={15}
+              />
+              <span className="mono">{streakSummary.currentStreak}h</span>
+            </NavLink>
+
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Buka menu lengkap"
+              aria-expanded={drawerOpen}
+            >
+              <Menu size={20} aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         <main id="main-content" className="main-content">
