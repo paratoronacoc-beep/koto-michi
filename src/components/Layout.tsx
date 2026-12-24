@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
+  Award,
   BarChart3,
   BookOpen,
+  BookOpenText,
+  ClipboardCheck,
   Compass,
   Globe2,
   Home,
@@ -13,6 +16,8 @@ import {
   PenTool,
   RotateCcw,
   Settings,
+  Sparkles,
+  SquareKanban,
   Timer,
   Trophy,
   X,
@@ -37,6 +42,7 @@ export const Layout: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const hasActiveTimer = Boolean(state.activeTimerSnapshot);
+  const hasActiveExam = Boolean(state.activeMockExam);
 
   const navSections: NavSection[] = [
     {
@@ -55,10 +61,25 @@ export const Layout: React.FC = () => {
       ],
     },
     {
-      title: 'Aksara & Menulis',
+      title: 'Membaca & JLPT',
+      items: [
+        { to: '/membaca', label: 'Reading Lab (L0–N4)', icon: BookOpenText },
+        { to: '/latihan', label: 'Practice Center', icon: Sparkles },
+        { to: '/jlpt', label: 'Persiapan JLPT N5/N4', icon: Award },
+        {
+          to: '/ujian',
+          label: 'JLPT Mock Exam',
+          icon: ClipboardCheck,
+          badge: hasActiveExam ? 'AKTIF' : undefined,
+        },
+      ],
+    },
+    {
+      title: 'Aksara & Kanji',
       items: [
         { to: '/hiragana', label: 'Hiragana (あ)', icon: BookOpen },
         { to: '/katakana', label: 'Katakana (ア)', icon: Languages },
+        { to: '/kanji', label: 'Kanji Studio (100)', icon: SquareKanban },
         { to: '/menulis', label: 'Kana Writing Lab', icon: PenTool },
       ],
     },
@@ -105,8 +126,8 @@ export const Layout: React.FC = () => {
                     {typeof item.badge === 'string' && (
                       <span
                         className="nav-badge"
-                        style={{ background: 'var(--accent-matcha)' }}
-                        aria-label="Sesi timer aktif"
+                        style={{ background: item.badge === 'AKTIF' ? 'var(--accent-vermilion)' : 'var(--accent-matcha)' }}
+                        aria-label={item.badge === 'AKTIF' ? 'Simulasi ujian sedang berjalan' : 'Sesi timer aktif'}
                       >
                         {item.badge}
                       </span>
@@ -135,7 +156,7 @@ export const Layout: React.FC = () => {
           </div>
           <div className="brand-text">
             <span className="brand-name">KotoMichi</span>
-            <span className="brand-sub">ことみち · V2 Ecosystem</span>
+            <span className="brand-sub">ことみち · V2.2 JLPT</span>
           </div>
         </div>
         {renderNavContent()}
@@ -159,23 +180,45 @@ export const Layout: React.FC = () => {
       <div className="main-wrapper">
         <PwaUpdatePrompt />
 
-        {/* Mobile Sticky Header */}
+        {/* Mobile Sticky Header (Portrait + Compact Landscape Quick Nav) */}
         <header className="mobile-topbar">
-          <NavLink to="/" className="row-wrap" style={{ textDecoration: 'none' }}>
-            <div className="brand-seal" style={{ width: 30, height: 30, fontSize: '0.95rem' }} aria-hidden="true">
+          <NavLink to="/" className="row-wrap" style={{ textDecoration: 'none', flexShrink: 0 }}>
+            <div className="brand-seal" style={{ width: 28, height: 28, fontSize: '0.9rem' }} aria-hidden="true">
               道
             </div>
             <div className="brand-text">
-              <span className="brand-name" style={{ fontSize: '0.95rem' }}>
+              <span className="brand-name" style={{ fontSize: '0.92rem' }}>
                 KotoMichi
               </span>
               <span className="brand-sub" style={{ fontSize: '0.68rem' }}>
-                ことみち · V2.1
+                ことみち · V2.2
               </span>
             </div>
           </NavLink>
 
-          <div className="row" style={{ gap: 6 }}>
+          {/* Compact Horizontal Quick Nav — Shown automatically in Smartphone Landscape */}
+          <nav className="landscape-quick-nav" aria-label="Navigasi cepat mode landscape">
+            <NavLink to="/" end className={({ isActive }) => `landscape-quick-link${isActive ? ' active' : ''}`}>
+              Beranda
+            </NavLink>
+            <NavLink to="/membaca" className={({ isActive }) => `landscape-quick-link${isActive ? ' active' : ''}`}>
+              Membaca
+            </NavLink>
+            <NavLink to="/latihan" className={({ isActive }) => `landscape-quick-link${isActive ? ' active' : ''}`}>
+              Latihan
+            </NavLink>
+            <NavLink to="/jlpt" className={({ isActive }) => `landscape-quick-link${isActive ? ' active' : ''}`}>
+              JLPT
+            </NavLink>
+            <NavLink to="/ujian" className={({ isActive }) => `landscape-quick-link${isActive ? ' active' : ''}`}>
+              Ujian
+            </NavLink>
+            <NavLink to="/menulis" className={({ isActive }) => `landscape-quick-link${isActive ? ' active' : ''}`}>
+              Tulis
+            </NavLink>
+          </nav>
+
+          <div className="row" style={{ gap: 6, flexShrink: 0 }}>
             <NavLink
               to="/fokus"
               className={`streak-nav-pill${streakSummary.currentStreak > 0 || streakSummary.todayQualified ? ' is-lit' : ''}`}
@@ -205,26 +248,25 @@ export const Layout: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
+      {/* Mobile Bottom Tab Bar (Portrait only — hidden in short landscape to maximize study height) */}
       <nav className="mobile-bottom-nav" aria-label="Navigasi cepat mobile">
         <div className="mobile-bottom-nav-inner">
           <NavLink to="/" end className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
             <Home size={20} aria-hidden="true" />
             <span>Beranda</span>
           </NavLink>
-          <NavLink to="/fokus" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
-            <Timer size={20} aria-hidden="true" />
-            {hasActiveTimer && <span className="mobile-tab-dot" aria-hidden="true" />}
-            <span>Fokus</span>
+          <NavLink to="/membaca" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
+            <BookOpenText size={20} aria-hidden="true" />
+            <span>Membaca</span>
           </NavLink>
-          <NavLink to="/menulis" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
-            <PenTool size={20} aria-hidden="true" />
-            <span>Tulis</span>
+          <NavLink to="/latihan" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
+            <Sparkles size={20} aria-hidden="true" />
+            <span>Latihan</span>
           </NavLink>
-          <NavLink to="/ulasan" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
-            <RotateCcw size={20} aria-hidden="true" />
-            {dueCards.length > 0 && <span className="mobile-tab-dot" aria-hidden="true" />}
-            <span>Ulasan</span>
+          <NavLink to="/ujian" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
+            <ClipboardCheck size={20} aria-hidden="true" />
+            {hasActiveExam && <span className="mobile-tab-dot" aria-hidden="true" />}
+            <span>JLPT</span>
           </NavLink>
           <button
             type="button"

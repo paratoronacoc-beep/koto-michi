@@ -1,23 +1,23 @@
-# KotoMichi (ことみち) — Japanese Learning Ecosystem (V2.1)
+# KotoMichi (ことみち) — Japanese Learning & JLPT N5/N4 Platform (V2.2)
 
-**KotoMichi (ことみち — "Jalan Bahasa")** adalah aplikasi web **local-first Progressive Web App (PWA)** untuk mempelajari bahasa dan budaya Jepang secara terstruktur bagi pemula berbahasa Indonesia — dari sistem Hiragana & Katakana lengkap hingga kosakata A1–A2, percakapan praktis, dan kesiapan hidup/bekerja di Jepang.
+**KotoMichi (ことみち — "Jalan Bahasa")** adalah aplikasi web **local-first Progressive Web App (PWA)** untuk mempelajari bahasa dan budaya Jepang secara terstruktur bagi pembelajar berbahasa Indonesia — mulai dari nol (Hiragana, Katakana, & menulis tangan), membaca bertahap (**Japanese Reading Lab**), **100 Kanji**, **260 kosakata**, percakapan praktis, budaya & etika kerja Jepang, hingga **Persiapan & Simulasi Ujian JLPT N5/N4**.
 
-Dirancang dengan identitas visual *Japanese editorial workbook* ("Washi & Sumi Editorial") yang bersih, tenang, responsif di mobile maupun desktop, tanpa akun wajib, tanpa iklan, dan tanpa statistik atau leaderboard palsu.
+Dirancang dengan identitas visual *Japanese editorial workbook* ("Washi & Sumi Editorial") yang optimal di Desktop, Tablet, Mobile Portrait, maupun **Mobile Landscape** (`844×390`, `915×412`, `800×360`, `640×360`), tanpa akun wajib, tanpa iklan, dan tanpa nilai atau leaderboard palsu.
 
 ---
 
-## Fitur Utama (V1 + V2 + V2.1)
+## Fitur Utama (V1 + V2 + V2.1 + V2.2)
 
-1. **Sistem Pembelajaran Hiragana & Katakana Lengkap (V2.1)** — 46 dasar, 20 dakuten (`゛`), 5 handakuten (`゜`), 21 yōon dasar, 12 voiced/semi-voiced yōon (`ぎゃ–ぴょ` / `ギャ–ピョ`), 3 yōon baris D langka (`ぢゃ–ぢょ` / `ヂャ–ヂョ`), sokuon (`っ`/`ッ`), chōon (`ー`), `ヴ`/`ゔ`, dan 15 kombinasi kata serapan Katakana (`ファ–ヴォ`). Dilengkapi **9 Pelajaran Bertahap** (termasuk aturan ejaan resmi `ぢ`/`づ` seperti `ちぢむ`/`つづく`, perbandingan 3 jalur `は/ば/ぱ`, serta kontras ukuran `きや vs きゃ`), **Tabel Kana 6 Kelompok + Perbandingan Langsung**, dan **Studio Kuis 12 Mode** (+ Flashcard FSRS, Tantangan 60 Detik, & Karakter Sering Salah).
-2. **Kana Writing Lab Lengkap (KanjiVG CC BY-SA 3.0)** — Kanvas tulis tangan interaktif (**Mouse, Touchscreen, Stylus**) dengan 5 kelompok (*Dasar*, *Dakuten*, *Handakuten*, *Yōon*, *Khusus/Serapan*), panduan penempatan tanda `゛` vs `゜`, animasi sekuensial KanjiVG untuk kombinasi 2 huruf (`ぎゃ`, `ピュ`, `ファ`), referensi bentuk jujur tanpa mengarang nomor goresan untuk `ヴ`/`ゔ`, 3 mode (**Terpandu**, **Latihan**, **Uji Ingatan**), dan evaluasi geometris/mandiri yang transparan.
-3. **Streak Dashboard & Activity Heatmap (Kalender Lokal)** — Menghitung *current streak*, *longest streak*, progres target fokus harian (default 15 menit, dapat diatur 5/10/15/20/30/45 menit), kalender mingguan Senin–Minggu, *heatmap* aktivitas 12 minggu ala GitHub, serta **11 Achievement Streak & Jam Belajar** yang hanya terbuka dari data terverifikasi. Seluruh tanggal memakai kalender lokal IANA (`Intl.DateTimeFormat`) — tidak memakai tanggal UTC.
-4. **Koto Focus — Study Timer & Study Statistics** — Timer belajar akurat berbasis *timestamp* (kebal *throttling* `setInterval`) dengan 3 mode (**Pomodoro** 15/25/45/60m + kustom, **Stopwatch**, **Open Study**), 8 kategori belajar, jeda otomatis saat tab di *background* (`visibilitychange`), deteksi diam (*idle*) yang wajar, pemulihan sesi setelah refresh, pencegahan sesi duplikat, riwayat sesi transparan (dapat dihapus), dan halaman **Statistik Belajar** (filter Hari Ini / 7 Hari / 30 Hari / Semua Waktu, grafik mingguan SVG aktual, distribusi kategori, dan rekor pribadi).
-5. **Koto Study League (Kompetisi Sehat & Privasi)** — Mode kompetisi **opt-in** berbasis waktu fokus terverifikasi dengan batas wajar **maksimal 180 menit/hari** (waktu aktual tetap ditampilkan terpisah), tampilan Harian/Mingguan/Bulanan/Pribadi/Teman, tanpa mengekspos email/ID, dukungan **Kartu Skor Teman (JSON tervalidasi)** untuk kompetisi antar-teman secara *local-first*, serta **0 data pengguna palsu**. Blueprint aturan keamanan cloud siap pakai tersedia di [`firestore.rules`](./firestore.rules) untuk aktivasi Firebase di masa mendatang.
-6. **Spaced Repetition Mandiri (FSRS) & Pusat Ulasan Harian** — Penjadwalan modern berbasis `ts-fsrs` (4 status: *Baru → Belajar → Ulasan → Dikuasai*) secara independen untuk setiap variasi Hiragana, Katakana, dan seluruh 260 kosakata.
-7. **Kosakata Dasar (260 Kata · 26 Kategori · 10 Unit A1–A2)** — Terkurasi dengan kanji, kana, toggle romaji, arti bahasa Indonesia, tingkat kesopanan, catatan pemakaian, contoh kalimat + audio, target kosakata harian, **Favorit (★)**, **Kata Sulit otomatis**, dan studio latihan **7 mode** (Flashcard SRS, JP→ID, ID→JP, Baca Kana, Dengar, Lengkapi Kalimat, Tantangan Acak).
-8. **Percakapan (15 Dialog + 4 Roleplay) & Tata Bahasa Fondasi (14 Topik)** — 7 salam harian, **Self Introduction Builder**, 15 dialog situasional nyata, 12 latihan interaktif, 4 roleplay multi-langkah, serta 14 topik tata bahasa pemula.
-9. **Japanese Culture Academy (26 Materi Bersumber Resmi + 7 Simulasi Interaktif)** — 6 kategori (**Kehidupan Harian**, **Etika Sosial**, **Pemilahan Sampah** dengan penanda perbedaan wilayah Yokohama/Shibuya, **Transportasi Kereta & Shinkansen**, **Kesiapsiagaan Gempa & Tsunami** JMA/Tokyo Bousai, dan **Budaya & Hukum Kerja Jepang** Hō-Ren-Sō/Shūkatsu/MHLW) plus 7 simulasi pengambilan keputusan interaktif.
-10. **Migrasi Data Aman (v1 → v2), Export/Import & Offline PWA** — Migrasi otomatis non-destruktif dengan cadangan `kotomichi_backup_v1`, kompatibilitas impor file JSON v1 & v2, validasi keamanan ketat (batas 2 MB & proteksi *prototype pollution*), serta Service Worker offline caching.
+1. **Optimasi Mobile Landscape Khusus (V2.2)** — Bilah navigasi atas ringkas (`44px`) dengan navigasi cepat 6 tautan (menyembunyikan bottom nav pada layar horizontal pendek), tata letak dua panel horizontal sejajar untuk **Reading Lab**, **JLPT Mock Exam**, dan **Writing Lab**, target sentuh `≥ 44px`, dukungan `100dvh` & `safe-area-inset-*`, serta ketahanan penuh terhadap rotasi layar tanpa mereset timer ujian atau goresan kanvas.
+2. **Japanese Reading Lab (V2.2 — 6 Level · 26 Bacaan)** — Progresif dari Level 0 (Kana), Level 1 (Kosakata Dasar), Level 2 (Kalimat Sederhana), Level 3 (Paragraf Pemula), Level 4 (**10 bacaan JLPT N5**), hingga Level 5 (**10 bacaan JLPT N4**). Dilengkapi pengatur ukuran font, toggle `ふりがな`/Romaji/Terjemahan, klik kosakata untuk simpan ke **Buku Kosakata Pribadi**, bookmark kalimat, kuis pemahaman 7 tipe soal, dan **Analitik Membaca**.
+3. **Kanji Learning Studio (V2.2 — 100 Kanji · 10 Unit)** — 20 Kanji Pemula, 40 Kanji JLPT N5, dan 40 Kanji JLPT N4 dengan Onyomi/Kunyomi, kosakata majemuk nyata, kalimat konteks + audio, FSRS Daily Review, 5 mode kuis, dan kanvas latihan menulis berpanduan Kyōkasho jujur.
+4. **Persiapan JLPT N5/N4 & Simulasi Ujian Mock Exam (V2.2 — 260 Soal Orisinal + 20 Skrip Audio)** — Peta belajar 9 tahap N5 & 8 tahap N4 dengan **Indikator Kesiapan N4 jujur**, **Tes Diagnostik 12 soal**, **Study Planner**, serta **JLPT Mock Exam** berdurasi resmi JEES 2026 (N5 `20/40/30 mnt`; N4 `25/55/35 mnt`), timer *timestamp* anti-reset, flag & navigator soal, laporan 4 keterampilan, standar kelulusan resmi + penafian *IRT scaled scoring*, dan ulasan kesalahan lengkap.
+5. **Koto Practice Center, Daily Practice Mix & Buku Catatan (V2.2)** — **12 kategori latihan × 6 mode** (*Learning*, *Test*, *Timed Challenge*, *Daily Challenge*, *Weakness*, *Random*), **Daily Practice Mix**, **Buku Kesalahan (Mistake Notebook)** otomatis, dan **Buku Kosakata Pribadi**.
+6. **Sistem Pembelajaran Hiragana & Katakana Lengkap (V2.1)** — 234 entri Kana (46 dasar, 20 dakuten, 5 handakuten, 36 yōon, sokuon, chōon, dan 15 kombinasi kata serapan Katakana), 9 pelajaran bertahap, tabel 6 kelompok + perbandingan langsung, serta studio kuis 12 mode.
+7. **Kana Writing Lab (KanjiVG CC BY-SA 3.0)** — Kanvas tulis tangan interaktif (Mouse, Touch, Stylus) tahan rotasi layar dengan animasi urutan goresan KanjiVG (termasuk kombinasi 2 huruf) dan 3 mode (*Terpandu*, *Latihan*, *Uji Ingatan*).
+8. **Streak Living Flame, Koto Focus Timer & Study League (V2 + V2.1.1)** — Streak berbasis kalender lokal IANA dengan animasi medali api hidup, heatmap 12 minggu, 11 achievement terverifikasi, timer belajar berbasis *timestamp* (11 kategori), serta Study League opt-in berprivasi (batas 180 mnt/hari, nol data palsu).
+9. **Kosakata (260 Kata), Percakapan (15 Dialog + 4 Roleplay), Tata Bahasa (14 Topik) & Japanese Culture Academy (26 Artikel + 7 Simulasi)** — Kurikulum A1–A2 lengkap dengan sumber resmi Japan Foundation, NHK, JMA, dan MHLW.
+10. **Migrasi Data Aman (`v1/v2 → v3`), Export/Import & Offline PWA** — Migrasi non-destruktif otomatis dengan cadangan `kotomichi_backup_v1`/`v2`, validasi keamanan ketat, dan Service Worker offline caching (60 *precache entries*).
 
 ---
 
@@ -26,9 +26,9 @@ Dirancang dengan identitas visual *Japanese editorial workbook* ("Washi & Sumi E
 - **Framework:** React 19 + TypeScript 6 + Vite 8
 - **Routing:** `react-router-dom` (`HashRouter` untuk kompatibilitas static hosting & offline PWA)
 - **Spaced Repetition:** `ts-fsrs` (MIT)
-- **Styling:** Modular Vanilla CSS Design System ("Washi & Sumi Editorial") mode Terang & Gelap
+- **Styling:** Modular Vanilla CSS Design System ("Washi & Sumi Editorial") mode Terang & Gelap + arsitektur Mobile Landscape
 - **Ikon:** `lucide-react`
-- **Audio:** Web Speech API (`ja-JP`) dengan kontrol Play/Pause/Replay/Speed + fallback offline Web Audio chimes
+- **Audio:** Web Speech API (`ja-JP`) dengan kontrol kecepatan & cadangan transkrip aksesibilitas/offline
 - **PWA:** `vite-plugin-pwa` (Workbox)
 - **Testing:** Vitest + Testing Library + jsdom
 
@@ -38,31 +38,31 @@ Dirancang dengan identitas visual *Japanese editorial workbook* ("Washi & Sumi E
 
 ```text
 koto-michi/
-├── README.md                 # Ringkasan produk, fitur, setup, dan atribusi
-├── ARCHITECTURE.md           # Arsitektur V2.1, skema data v2, migrasi, timer, league & design system
-├── RESEARCH_NOTES.md         # Riset 8 repo GitHub, lisensi, UI/UX, & sumber resmi (V1 + V2 + V2.1)
+├── README.md                 # Ringkasan produk V2.2, fitur, setup, dan atribusi
+├── ARCHITECTURE.md           # Arsitektur V2.2, skema data v3, migrasi, landscape & design system
+├── RESEARCH_NOTES.md         # Riset 8 repo GitHub, lisensi, UI/UX, & sumber resmi JLPT/JEES/Budaya
+├── AUDIT_V22.md              # Audit internal pre-V2.2 & verifikasi resmi JEES 2026
 ├── DEPLOYMENT.md             # Evaluasi platform, panduan GitHub Pages & kesiapan Firebase
-├── CHANGELOG.md              # Catatan perubahan V1.0.0 -> V2.0.0 -> V2.1.0 & laporan QA
+├── CHANGELOG.md              # Catatan perubahan V1.0.0 -> V2.0.0 -> V2.1.x -> V2.2.0
 ├── firestore.rules           # Blueprint Security Rules Cloud Firestore untuk Study League cloud opt-in
 ├── public/                   # Favicon & ikon PWA SVG
 ├── src/
-│   ├── components/           # Layout, ActivityHeatmap, AudioButton, StrokeOrderPlayer, KanaLessonFlow, KanaQuizStudio, KanaModuleView, PwaUpdatePrompt
-│   ├── context/              # AppContext (state global v2, IndexedDB + migrasi, FSRS, streak, timer, league)
+│   ├── components/           # Layout (landscape quick-nav), StreakHeroCard, StreakFlameEmblem, ActivityHeatmap, AudioButton, StrokeOrderPlayer, KanaLessonFlow, KanaQuizStudio, KanaModuleView, PwaUpdatePrompt
+│   ├── context/              # AppContext (state global v3, IndexedDB + migrasi, FSRS, streak, timer, league, JLPT, notebooks)
 │   ├── data/
-│   │   ├── vocab/            # categories.ts (26 kategori / 10 unit), part1.ts, part2.ts, part3.ts (260 kata)
-│   │   ├── culture/          # refs.ts, dailyAndSocial.ts, wasteAndTransport.ts, disasterAndWorkplace.ts (26 artikel), simulations.ts (7 simulasi)
-│   │   ├── hiragana.ts       # 46 dasar, 20 dakuten, 5 handakuten, 21+15 youon, 2 khusus (109 total)
-│   │   ├── katakana.ts       # 46 dasar, 20 dakuten, 5 handakuten, 21+15 youon, 18 khusus/asing (125 total)
-│   │   ├── kanaLessons.ts    # Kurikulum 9 pelajaran bertahap Hiragana & Katakana
+│   │   ├── jlpt/             # n5VocabGrammar.ts (80), n5ReadingListening.ts (50+10 audio), n4VocabGrammar.ts (80), n4ReadingListening.ts (50+10 audio), index.ts (spek JEES)
+│   │   ├── kanji.ts          # 100 Kanji terkurasi dalam 10 unit (Pemula, N5, N4)
+│   │   ├── readingPassages*.ts # 26 bacaan progresif Level 0–5 (termasuk 10 N5 & 10 N4)
+│   │   ├── vocab/            # 260 kosakata terkurasi (26 kategori / 10 unit)
+│   │   ├── culture/          # 26 artikel budaya bersumber resmi + 7 simulasi interaktif
+│   │   ├── hiragana.ts & katakana.ts # 234 entri Kana lengkap + 9 pelajaran (kanaLessons.ts)
 │   │   ├── strokeOrder.json  # 161 karakter SVG stroke paths KanjiVG (CC BY-SA 3.0)
-│   │   ├── conversation.ts   # 7 salam, Builder options, 15 dialog, 12 latihan, 4 roleplay
-│   │   ├── grammar.ts        # 14 fondasi tata bahasa pemula
-│   │   └── curriculum.ts     # Jalur belajar 6 tahap & milestone penguasaan
-│   ├── pages/                # 13 halaman aplikasi
-│   ├── services/             # kanaProgress.ts, kanaQuizEngine.ts, dateUtils.ts, migration.ts, streak.ts, timer.ts, league.ts, srs.ts, storage.ts, writingEvaluator.ts, speech.ts, dataTransfer.ts
-│   ├── styles/               # tokens.css, base.css, layout.css, components.css
-│   ├── test/                 # kanaV21.test.ts, dataIntegrity.test.ts, services.test.ts, v2Features.test.ts, appRender.test.tsx
-│   └── types/                # Definisi tipe TypeScript domain V2.1
+│   │   └── conversation.ts, grammar.ts, curriculum.ts (9 tahap)
+│   ├── pages/                # 18 halaman aplikasi (termasuk ReadingLabPage, KanjiPage, PracticeCenterPage, JlptPrepPage, MockExamPage)
+│   ├── services/             # jlptEngine.ts, kanaProgress.ts, kanaQuizEngine.ts, dateUtils.ts, migration.ts (v3), streak.ts, timer.ts, league.ts, srs.ts, storage.ts, writingEvaluator.ts, speech.ts, dataTransfer.ts
+│   ├── styles/               # tokens.css, base.css, layout.css (landscape system), components.css
+│   ├── test/                 # v22Jlpt.test.ts, kanaV21.test.ts, dataIntegrity.test.ts, services.test.ts, v2Features.test.ts, appRender.test.tsx (43 tes)
+│   └── types/                # Definisi tipe TypeScript domain V2.2
 └── .github/workflows/        # CI/CD build, test, & deploy GitHub Pages
 ```
 
@@ -79,7 +79,7 @@ npm install
 # 2. Jalankan server pengembangan lokal
 npm run dev
 
-# 3. Jalankan pengujian lengkap (36 tes unit & integritas + typecheck + lint + build)
+# 3. Jalankan pengujian lengkap (43 tes unit & integritas + typecheck + lint + build)
 npm run test
 npm run typecheck
 npm run lint

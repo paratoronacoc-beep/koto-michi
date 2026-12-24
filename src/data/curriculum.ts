@@ -97,6 +97,51 @@ export const LEARNING_PATH_STAGES: LearningPathStage[] = [
       { id: 'lp-cu-4', title: 'Siaga Bencana & 7 Simulasi Interaktif', summary: 'Prosedur gempa JMA, tsunami, nomor 110/119, dan simulasi pengambilan keputusan.', route: '/budaya', targetCheck: { type: 'culture-section', key: 'disaster' } },
     ],
   },
+  {
+    id: 'stage-kanji',
+    order: 7,
+    module: 'kanji',
+    title: 'Tahap 7: Kanji Studio (100 Karakter · Pemula, N5 & N4)',
+    japaneseLabel: 'かんじ',
+    description: 'Pelajari 100 Kanji terkurasi dalam 10 unit bertahap beserta bacaan Onyomi/Kunyomi, kosakata majemuk nyata, SRS FSRS, 5 mode kuis, dan kanvas menulis.',
+    route: '/kanji',
+    estimatedMinutes: 75,
+    lessons: [
+      { id: 'lp-kj-1', title: 'Unit 1–2: 20 Kanji Pemula (Angka, Hari & Alam)', summary: 'Fondasi kanji harian 一–十, 日–土, 山, 川, 人.', route: '/kanji', targetCheck: { type: 'manual', key: 'lp-kj-1' } },
+      { id: 'lp-kj-2', title: 'Unit 3–6: 40 Kanji JLPT N5 (Arah, Waktu, Keluarga, Kata Kerja)', summary: 'Kanji inti membaca jadwal, peta stasiun, dan kalimat N5.', route: '/kanji', targetCheck: { type: 'manual', key: 'lp-kj-2' } },
+      { id: 'lp-kj-3', title: 'Unit 7–10: 40 Kanji JLPT N4 (Kantor, Transportasi, Belajar, Kesehatan)', summary: 'Kanji komunikasi kantor, perjalanan, dan kehidupan nyata di Jepang.', route: '/kanji', targetCheck: { type: 'manual', key: 'lp-kj-3' } },
+    ],
+  },
+  {
+    id: 'stage-reading',
+    order: 8,
+    module: 'reading',
+    title: 'Tahap 8: Japanese Reading Lab (Level 0–5 · 26 Bacaan)',
+    japaneseLabel: 'どっかい',
+    description: 'Latih pemahaman membaca secara progresif dari Kana dan kalimat sederhana hingga 10 bacaan JLPT N5 dan 10 bacaan JLPT N4 lengkap dengan furigana & buku kosakata.',
+    route: '/membaca',
+    estimatedMinutes: 60,
+    lessons: [
+      { id: 'lp-rd-1', title: 'Level 0–3: Kana, Kosakata, Kalimat Sederhana & Paragraf Pemula', summary: 'Mulai membaca langsung tanpa bergantung pada romaji.', route: '/membaca', targetCheck: { type: 'manual', key: 'lp-rd-1' } },
+      { id: 'lp-rd-2', title: 'Level 4: 10 Bacaan JLPT N5 (Pengumuman, Pesan, Surat, Jadwal)', summary: 'Latih ketelitian pencarian informasi & gagasan utama N5.', route: '/membaca', targetCheck: { type: 'manual', key: 'lp-rd-2' } },
+      { id: 'lp-rd-3', title: 'Level 5: 10 Bacaan JLPT N4 (Email Kerja, Gomi, Etika, Klinik, Esai)', summary: 'Memahami wacana nyata tingkat menengah-dasar di Jepang.', route: '/membaca', targetCheck: { type: 'manual', key: 'lp-rd-3' } },
+    ],
+  },
+  {
+    id: 'stage-jlpt',
+    order: 9,
+    module: 'jlpt',
+    title: 'Tahap 9: Persiapan & Simulasi Ujian JLPT N5 / N4',
+    japaneseLabel: 'JLPT 対策・模擬試験',
+    description: 'Jalani Tes Diagnostik, latih 12 kategori di Practice Center, susun Study Planner harian, dan uji kesiapan lewat Simulasi JLPT N5 & N4 (260 soal orisinal + 20 audio).',
+    route: '/jlpt',
+    estimatedMinutes: 90,
+    lessons: [
+      { id: 'lp-jlpt-1', title: 'Tes Diagnostik & Study Planner Pribadi', summary: 'Tentukan titik awal paling realistis dan checklist harian Anda.', route: '/jlpt', targetCheck: { type: 'manual', key: 'lp-jlpt-1' } },
+      { id: 'lp-jlpt-2', title: 'Koto Practice Center & Daily Practice Mix', summary: 'Latih 12 kategori soal dan tuntaskan catatan di Buku Kesalahan.', route: '/latihan', targetCheck: { type: 'manual', key: 'lp-jlpt-2' } },
+      { id: 'lp-jlpt-3', title: 'Simulasi Penuh JLPT N5 (90m) & JLPT N4 (115m)', summary: 'Evaluasi performa 4 keterampilan dengan timer resmi JEES.', route: '/ujian', targetCheck: { type: 'manual', key: 'lp-jlpt-3' } },
+    ],
+  },
 ];
 
 export interface MilestoneBadge {

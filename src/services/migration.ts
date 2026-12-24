@@ -1,8 +1,19 @@
-import type { UserProgressState, UserSettings } from '../types';
+import type {
+  ActiveMockExam,
+  DiagnosticResult,
+  MistakeRecord,
+  MockExamResultRecord,
+  PersonalVocabEntry,
+  ReadingProgressRecord,
+  StudyPlanState,
+  UserProgressState,
+  UserSettings,
+} from '../types';
 import { detectDeviceTimeZone, isValidTimeZone } from './dateUtils';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 export const BACKUP_V1_KEY = 'kotomichi_backup_v1';
+export const BACKUP_V2_KEY = 'kotomichi_backup_v2';
 
 export function createDefaultSettings(): UserSettings {
   return {
@@ -19,6 +30,15 @@ export function createDefaultSettings(): UserSettings {
     pauseOnHiddenTab: true,
     showConsistency: true,
     kanaFontStyle: 'kyokasho',
+  };
+}
+
+export function createDefaultStudyPlan(): StudyPlanState {
+  return {
+    goal: 'jlpt-n5',
+    dailyMinutesTarget: 20,
+    updatedAt: new Date().toISOString(),
+    dailyChecklist: {},
   };
 }
 
@@ -40,6 +60,14 @@ export function createDefaultProgressState(): UserProgressState {
       avatarSeal: '道',
       friends: [],
     },
+    readingProgress: {},
+    mistakeNotebook: {},
+    personalVocabNotebook: [],
+    mockExamHistory: [],
+    activeMockExam: null,
+    bookmarkedQuestionIds: [],
+    diagnosticResult: null,
+    studyPlan: createDefaultStudyPlan(),
     activityLog: {},
     totalXp: 0,
     lastVisited: {
@@ -66,8 +94,9 @@ export interface MigrationResult {
 }
 
 /**
- * Non-destructive versioned data migration from V1 (or unversioned) to V2.
- * Preserves 100% of existing SRS cards, writing stats, lessons, quizzes, activity logs, and settings.
+ * Non-destructive versioned data migration from V1 or V2 (or unversioned) to V3.
+ * Preserves 100% of existing SRS cards, writing stats, lessons, quizzes, sessions,
+ * league profile, activity logs, and settings.
  */
 export function migrateProgressState(
   raw: (Partial<Omit<UserProgressState, 'settings'>> & { settings?: Partial<UserSettings> }) | null | undefined,
@@ -81,12 +110,13 @@ export function migrateProgressState(
   const incomingVersion = typeof raw.version === 'number' ? raw.version : 1;
   let backupCreated = false;
 
-  // Create non-destructive backup when upgrading from V1 to V2
+  // Create non-destructive backup when upgrading from V1 or V2 to V3
   if (incomingVersion < CURRENT_SCHEMA_VERSION && options?.saveBackupToStorage) {
     try {
-      if (typeof localStorage !== 'undefined' && !localStorage.getItem(BACKUP_V1_KEY)) {
+      const backupKey = incomingVersion <= 1 ? BACKUP_V1_KEY : BACKUP_V2_KEY;
+      if (typeof localStorage !== 'undefined' && !localStorage.getItem(backupKey)) {
         localStorage.setItem(
-          BACKUP_V1_KEY,
+          backupKey,
           JSON.stringify({
             backedUpAt: new Date().toISOString(),
             originalVersion: incomingVersion,
@@ -150,6 +180,13 @@ export function migrateProgressState(
   const rawLeague =
     raw.leagueProfile && typeof raw.leagueProfile === 'object' ? raw.leagueProfile : undefined;
 
+  const rawPlan =
+    raw.studyPlan && typeof raw.studyPlan === 'object' ? raw.studyPlan : undefined;
+  const safeGoal =
+    rawPlan?.goal === 'zero' || rawPlan?.goal === 'jlpt-n5' || rawPlan?.goal === 'jlpt-n4'
+      ? rawPlan.goal
+      : base.studyPlan.goal;
+
   const migrated: UserProgressState = {
     ...base,
     ...raw,
@@ -184,6 +221,46 @@ export function migrateProgressState(
           : base.leagueProfile.avatarSeal,
       joinedAt: typeof rawLeague?.joinedAt === 'string' ? rawLeague.joinedAt : undefined,
       friends: Array.isArray(rawLeague?.friends) ? rawLeague.friends : [],
+    },
+    // V2.2 persistent structures (safe defaults when migrating from V1/V2)
+    readingProgress:
+      raw.readingProgress && typeof raw.readingProgress === 'object'
+        ? (raw.readingProgress as Record<string, ReadingProgressRecord>)
+        : {},
+    mistakeNotebook:
+      raw.mistakeNotebook && typeof raw.mistakeNotebook === 'object'
+        ? (raw.mistakeNotebook as Record<string, MistakeRecord>)
+        : {},
+    personalVocabNotebook: Array.isArray(raw.personalVocabNotebook)
+      ? (raw.personalVocabNotebook as PersonalVocabEntry[])
+      : [],
+    mockExamHistory: Array.isArray(raw.mockExamHistory)
+      ? (raw.mockExamHistory as MockExamResultRecord[])
+      : [],
+    activeMockExam:
+      raw.activeMockExam && typeof raw.activeMockExam === 'object'
+        ? (raw.activeMockExam as ActiveMockExam)
+        : null,
+    bookmarkedQuestionIds: Array.isArray(raw.bookmarkedQuestionIds)
+      ? raw.bookmarkedQuestionIds.filter((x): x is string => typeof x === 'string')
+      : [],
+    diagnosticResult:
+      raw.diagnosticResult && typeof raw.diagnosticResult === 'object'
+        ? (raw.diagnosticResult as DiagnosticResult)
+        : null,
+    studyPlan: {
+      goal: safeGoal,
+      dailyMinutesTarget:
+        typeof rawPlan?.dailyMinutesTarget === 'number' &&
+        rawPlan.dailyMinutesTarget >= 5 &&
+        rawPlan.dailyMinutesTarget <= 180
+          ? rawPlan.dailyMinutesTarget
+          : mergedSettings.dailyFocusMinutesGoal,
+      updatedAt: typeof rawPlan?.updatedAt === 'string' ? rawPlan.updatedAt : base.studyPlan.updatedAt,
+      dailyChecklist:
+        rawPlan?.dailyChecklist && typeof rawPlan.dailyChecklist === 'object'
+          ? rawPlan.dailyChecklist
+          : {},
     },
     activityLog: raw.activityLog && typeof raw.activityLog === 'object' ? raw.activityLog : {},
     totalXp: typeof raw.totalXp === 'number' && Number.isFinite(raw.totalXp) ? raw.totalXp : 0,

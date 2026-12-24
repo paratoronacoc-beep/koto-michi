@@ -40,6 +40,21 @@ const ProgressPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+const KanjiPage = lazy(() =>
+  import('./pages/KanjiPage').then((m) => ({ default: m.KanjiPage })),
+);
+const ReadingLabPage = lazy(() =>
+  import('./pages/ReadingLabPage').then((m) => ({ default: m.ReadingLabPage })),
+);
+const PracticeCenterPage = lazy(() =>
+  import('./pages/PracticeCenterPage').then((m) => ({ default: m.PracticeCenterPage })),
+);
+const JlptPrepPage = lazy(() =>
+  import('./pages/JlptPrepPage').then((m) => ({ default: m.JlptPrepPage })),
+);
+const MockExamPage = lazy(() =>
+  import('./pages/MockExamPage').then((m) => ({ default: m.MockExamPage })),
+);
 
 const PageLoader: React.FC = () => (
   <div className="surface" style={{ textAlign: 'center', padding: 36, color: 'var(--ink-secondary)' }}>
@@ -98,7 +113,12 @@ export const App: React.FC = () => {
                 <Route path="liga" element={<StudyLeaguePage />} />
                 <Route path="hiragana" element={<HiraganaPage />} />
                 <Route path="katakana" element={<KatakanaPage />} />
+                <Route path="kanji" element={<KanjiPage />} />
                 <Route path="menulis" element={<WritingLabPage />} />
+                <Route path="membaca" element={<ReadingLabPage />} />
+                <Route path="latihan" element={<PracticeCenterPage />} />
+                <Route path="jlpt" element={<JlptPrepPage />} />
+                <Route path="ujian" element={<MockExamPage />} />
                 <Route path="kosakata" element={<VocabularyPage />} />
                 <Route path="percakapan" element={<ConversationPage />} />
                 <Route path="budaya" element={<CulturePage />} />

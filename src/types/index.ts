@@ -333,15 +333,18 @@ export interface CultureSimulation {
   }[];
 }
 
-// Focus Timer & Study Sessions (V2)
+// Focus Timer & Study Sessions (V2 + V2.2 categories)
 export type StudyCategoryId =
   | 'hiragana'
   | 'katakana'
+  | 'kanji'
   | 'vocabulary'
   | 'grammar'
+  | 'reading'
   | 'conversation'
   | 'writing'
   | 'culture'
+  | 'jlpt'
   | 'general';
 
 export type TimerMode = 'stopwatch' | 'pomodoro' | 'open';
@@ -395,9 +398,298 @@ export interface LeagueProfile {
   friends: FriendLeagueEntry[];
 }
 
+// =========================================================================
+// V2.2 DOMAIN TYPES — Kanji, Reading Lab, JLPT N5/N4, Mock Exam & Notebooks
+// =========================================================================
+
+export type KanjiLevel = 'beginner' | 'N5' | 'N4';
+
+export interface KanjiExampleVocab {
+  japanese: string;
+  kana: string;
+  romaji: string;
+  meaningId: string;
+}
+
+export interface KanjiItem {
+  id: string;
+  char: string;
+  level: KanjiLevel;
+  unit: number;
+  unitTitle: string;
+  onyomi: string[];
+  kunyomi: string[];
+  meaningId: string;
+  strokeCount: number;
+  mnemonicId: string;
+  exampleVocab: KanjiExampleVocab[];
+  exampleSentence: {
+    japanese: string;
+    kana: string;
+    romaji: string;
+    meaningId: string;
+  };
+  relatedKanji: string[];
+  notesId?: string;
+}
+
+export type ReadingLevelId = 0 | 1 | 2 | 3 | 4 | 5;
+
+export interface ReadingTextSegment {
+  text: string;
+  furigana?: string;
+  vocabId?: string;
+}
+
+export interface ReadingSentence {
+  id: string;
+  segments: ReadingTextSegment[];
+  romaji: string;
+  translationId: string;
+  grammarNoteId?: string;
+}
+
+export interface ReadingGlossaryItem {
+  id: string;
+  word: string;
+  reading: string;
+  romaji: string;
+  meaningId: string;
+  example: string;
+}
+
+export type ReadingQuestionType =
+  | 'main-idea'
+  | 'specific-info'
+  | 'vocab-context'
+  | 'true-false'
+  | 'reason-purpose'
+  | 'time-sequence'
+  | 'correct-statement';
+
+export interface ReadingQuestion {
+  id: string;
+  type: ReadingQuestionType;
+  promptId: string;
+  promptJp?: string;
+  options: string[];
+  correctIndex: number;
+  explanationId: string;
+  distractorNotes?: string[];
+  skillTag: string;
+}
+
+export interface ReadingPassage {
+  id: string;
+  level: ReadingLevelId;
+  jlptLevel?: 'N5' | 'N4';
+  title: string;
+  japaneseTitle: string;
+  topic: string;
+  genre:
+    | 'kana-drill'
+    | 'basic-words'
+    | 'sentence'
+    | 'diary'
+    | 'notice'
+    | 'email'
+    | 'letter'
+    | 'essay'
+    | 'schedule'
+    | 'message';
+  estimatedMinutes: number;
+  introId: string;
+  sentences: ReadingSentence[];
+  glossary: ReadingGlossaryItem[];
+  questions: ReadingQuestion[];
+  sourceNoteId?: string;
+}
+
+export type JlptLevel = 'N5' | 'N4';
+export type JlptExamSection = 'vocabulary' | 'grammar-reading' | 'listening';
+export type JlptSkillCategory = 'vocabulary' | 'grammar' | 'reading' | 'listening';
+
+export type JlptQuestionType =
+  | 'kanji-reading'
+  | 'orthography'
+  | 'context-expression'
+  | 'paraphrase'
+  | 'word-usage'
+  | 'sentence-grammar'
+  | 'grammar-form'
+  | 'sentence-composition'
+  | 'text-grammar'
+  | 'reading-short'
+  | 'reading-mid'
+  | 'info-retrieval'
+  | 'listening-task'
+  | 'listening-keypoints'
+  | 'listening-verbal'
+  | 'listening-quick';
+
+export interface JlptListeningLine {
+  speaker: string;
+  japanese: string;
+  kana: string;
+  romaji: string;
+  meaningId: string;
+}
+
+export interface JlptListeningScript {
+  id: string;
+  level: JlptLevel;
+  title: string;
+  taskType: 'listening-task' | 'listening-keypoints' | 'listening-verbal' | 'listening-quick';
+  settingId: string;
+  recommendedRate: number;
+  lines: JlptListeningLine[];
+}
+
+export interface JlptQuestion {
+  id: string;
+  level: JlptLevel;
+  section: JlptExamSection;
+  skillCategory: JlptSkillCategory;
+  questionType: JlptQuestionType;
+  difficulty: 1 | 2 | 3;
+  promptJp: string;
+  promptId: string;
+  /** Optional star-composition template tokens shown before the 4 options */
+  compositionHint?: string;
+  passageId?: string;
+  listeningScriptId?: string;
+  options: string[];
+  correctIndex: number;
+  explanationId: string;
+  distractorReasonId?: string;
+  learningObjective: string;
+  reference: string;
+  validationStatus: 'verified';
+  relatedVocab?: { word: string; reading: string; romaji: string; meaningId: string };
+  relatedGrammarId?: string;
+}
+
+export type MockExamMode = 'full' | 'vocabulary' | 'grammar-reading' | 'listening' | 'custom';
+
+export interface MockExamSectionPlan {
+  section: JlptExamSection;
+  titleId: string;
+  durationSeconds: number;
+  questionIds: string[];
+}
+
+export interface ActiveMockExam {
+  examId: string;
+  level: JlptLevel;
+  mode: MockExamMode;
+  sections: MockExamSectionPlan[];
+  currentSectionIndex: number;
+  currentQuestionIndex: number;
+  sectionStartedAtMs: number;
+  elapsedBeforeSectionsSeconds: number;
+  answers: Record<string, number>;
+  flaggedIds: string[];
+  completedSectionIndices: number[];
+  startedAtIso: string;
+}
+
+export interface MockExamSkillBreakdown {
+  correct: number;
+  total: number;
+  accuracyPct: number;
+}
+
+export interface MockExamResultRecord {
+  id: string;
+  level: JlptLevel;
+  mode: MockExamMode;
+  completedAt: string;
+  totalQuestions: number;
+  correctCount: number;
+  incorrectCount: number;
+  unansweredCount: number;
+  accuracyPct: number;
+  timeSpentSeconds: number;
+  skills: {
+    vocabulary: MockExamSkillBreakdown;
+    grammar: MockExamSkillBreakdown;
+    reading: MockExamSkillBreakdown;
+    listening: MockExamSkillBreakdown;
+  };
+  readinessLabel: 'Fondasi Awal' | 'Sedang Berkembang' | 'Mendekati Siap' | 'Siap Simulasi Penuh';
+  answers: Record<string, number>;
+  questionIds: string[];
+  flaggedIds: string[];
+}
+
+export type MistakeCategory = 'kana' | 'vocabulary' | 'kanji' | 'grammar' | 'reading' | 'listening';
+
+export interface MistakeRecord {
+  id: string;
+  questionId: string;
+  category: MistakeCategory;
+  level?: 'Basic' | 'N5' | 'N4';
+  prompt: string;
+  correctAnswer: string;
+  userAnswer: string;
+  explanationId: string;
+  mistakeCount: number;
+  lastMissedAt: string;
+  resolved: boolean;
+  bookmarked?: boolean;
+}
+
+export interface PersonalVocabEntry {
+  id: string;
+  japanese: string;
+  reading: string;
+  romaji: string;
+  meaningId: string;
+  example: string;
+  sourceLabel: string;
+  addedAt: string;
+  mastery: MasteryLevel;
+}
+
+export interface ReadingProgressRecord {
+  passageId: string;
+  completed: boolean;
+  bestAccuracy: number;
+  attempts: number;
+  totalQuestionsAnswered: number;
+  totalCorrect: number;
+  averageSecondsPerQuestion: number;
+  missedQuestionTypes: string[];
+  bookmarkedSentences: string[];
+  lastReadAt: string;
+}
+
+export interface DiagnosticResult {
+  completedAt: string;
+  recommendedTrack: 'start-kana' | 'start-n5' | 'continue-n5' | 'begin-n4';
+  scores: {
+    kana: number;
+    vocab: number;
+    grammar: number;
+    reading: number;
+  };
+  totalCorrect: number;
+  totalQuestions: number;
+  summaryId: string;
+}
+
+export type StudyPlanGoal = 'zero' | 'jlpt-n5' | 'jlpt-n4';
+
+export interface StudyPlanState {
+  goal: StudyPlanGoal;
+  dailyMinutesTarget: number;
+  updatedAt: string;
+  dailyChecklist: Record<string, string[]>; // local dateKey -> completed task IDs
+}
+
 export interface SrsCardRecord {
   itemId: string;
-  itemType: 'hiragana' | 'katakana' | 'vocab';
+  itemType: 'hiragana' | 'katakana' | 'vocab' | 'kanji';
   due: string;
   stability: number;
   difficulty: number;
@@ -458,7 +750,7 @@ export interface UserSettings {
 }
 
 export interface UserProgressState {
-  version: number; // 2 in V2
+  version: number; // 3 in V2.2
   srsCards: Record<string, SrsCardRecord>;
   writingStats: Record<string, WritingCharStat>;
   completedLessons: string[];
@@ -469,6 +761,15 @@ export interface UserProgressState {
   studySessions: StudySession[];
   activeTimerSnapshot: ActiveTimerSnapshot | null;
   leagueProfile: LeagueProfile;
+  // V2.2 Persistent Modules
+  readingProgress: Record<string, ReadingProgressRecord>;
+  mistakeNotebook: Record<string, MistakeRecord>;
+  personalVocabNotebook: PersonalVocabEntry[];
+  mockExamHistory: MockExamResultRecord[];
+  activeMockExam: ActiveMockExam | null;
+  bookmarkedQuestionIds: string[];
+  diagnosticResult: DiagnosticResult | null;
+  studyPlan: StudyPlanState;
   activityLog: Record<string, DailyActivity>;
   totalXp: number;
   lastVisited: {
@@ -483,7 +784,7 @@ export interface UserProgressState {
 export interface LearningPathStage {
   id: string;
   order: number;
-  module: 'hiragana' | 'katakana' | 'vocabulary' | 'grammar' | 'conversation' | 'culture';
+  module: 'hiragana' | 'katakana' | 'vocabulary' | 'grammar' | 'conversation' | 'culture' | 'kanji' | 'reading' | 'jlpt';
   title: string;
   japaneseLabel: string;
   description: string;
@@ -501,3 +802,4 @@ export interface LearningPathStage {
     };
   }[];
 }
+

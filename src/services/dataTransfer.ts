@@ -8,11 +8,14 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const VALID_CATEGORIES = new Set<StudyCategoryId>([
   'hiragana',
   'katakana',
+  'kanji',
   'vocabulary',
   'grammar',
+  'reading',
   'conversation',
   'writing',
   'culture',
+  'jlpt',
   'general',
 ]);
 const VALID_MODES = new Set<TimerMode>(['stopwatch', 'pomodoro', 'open']);
@@ -100,7 +103,7 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
     for (const [key, rawCard] of entries) {
       if (FORBIDDEN_KEYS.has(key) || !isPlainObject(rawCard)) continue;
       const itemType = rawCard.itemType;
-      if (itemType !== 'hiragana' && itemType !== 'katakana' && itemType !== 'vocab') continue;
+      if (itemType !== 'hiragana' && itemType !== 'katakana' && itemType !== 'vocab' && itemType !== 'kanji') continue;
       if (!isValidIsoDate(rawCard.due)) continue;
 
       const card: SrsCardRecord = {
@@ -286,6 +289,48 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
 
   const totalXp = isFiniteNum(candidate.totalXp) ? Math.max(0, Math.floor(candidate.totalXp)) : 0;
 
+  // Validate V2.2 fields safely (preserve full fidelity for v3 exports while staying safe on v1/v2 imports)
+  const bookmarkedQuestionIds = Array.isArray(candidate.bookmarkedQuestionIds)
+    ? candidate.bookmarkedQuestionIds
+        .filter((x): x is string => typeof x === 'string' && x.length <= 80)
+        .slice(0, 500)
+    : [];
+
+  const personalVocabNotebook = Array.isArray(candidate.personalVocabNotebook)
+    ? candidate.personalVocabNotebook
+        .filter(
+          (item): item is UserProgressState['personalVocabNotebook'][number] =>
+            isPlainObject(item) &&
+            typeof item.id === 'string' &&
+            typeof item.japanese === 'string' &&
+            typeof item.meaningId === 'string',
+        )
+        .slice(0, 500)
+    : [];
+
+  const mistakeNotebook = isPlainObject(candidate.mistakeNotebook)
+    ? (candidate.mistakeNotebook as UserProgressState['mistakeNotebook'])
+    : {};
+
+  const readingProgress = isPlainObject(candidate.readingProgress)
+    ? (candidate.readingProgress as UserProgressState['readingProgress'])
+    : {};
+
+  const mockExamHistory = Array.isArray(candidate.mockExamHistory)
+    ? (candidate.mockExamHistory as UserProgressState['mockExamHistory']).slice(0, 100)
+    : [];
+
+  const diagnosticResult = isPlainObject(candidate.diagnosticResult)
+    ? (candidate.diagnosticResult as unknown as UserProgressState['diagnosticResult'])
+    : null;
+
+  const studyPlan = isPlainObject(candidate.studyPlan)
+    ? {
+        ...migratedBase.studyPlan,
+        ...(candidate.studyPlan as Partial<UserProgressState['studyPlan']>),
+      }
+    : migratedBase.studyPlan;
+
   return {
     ok: true,
     migratedFromV1: incomingVersion < CURRENT_SCHEMA_VERSION,
@@ -302,6 +347,14 @@ export function validateAndParseImport(rawText: string): ImportValidationResult 
       studySessions,
       activeTimerSnapshot: null,
       leagueProfile,
+      readingProgress,
+      mistakeNotebook,
+      personalVocabNotebook,
+      mockExamHistory,
+      activeMockExam: null,
+      bookmarkedQuestionIds,
+      diagnosticResult,
+      studyPlan,
       activityLog,
       totalXp,
       selfIntroDraft,

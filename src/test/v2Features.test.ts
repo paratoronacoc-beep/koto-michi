@@ -321,7 +321,7 @@ describe('Versioned Data Migration (V1 -> V2)', () => {
     const imported = validateAndParseImport(v1ExportJson);
     expect(imported.ok).toBe(true);
     expect(imported.migratedFromV1).toBe(true);
-    expect(imported.data!.version).toBe(2);
+    expect(imported.data!.version).toBe(CURRENT_SCHEMA_VERSION);
     expect(imported.data!.totalXp).toBe(420);
   });
 });

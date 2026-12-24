@@ -4,11 +4,14 @@ import { getLocalDateKey, getLastNDaysKeys, getMonthPrefix } from './dateUtils';
 export const STUDY_CATEGORIES: { id: StudyCategoryId; label: string; jpLabel: string }[] = [
   { id: 'hiragana', label: 'Hiragana', jpLabel: 'ひらがな' },
   { id: 'katakana', label: 'Katakana', jpLabel: 'カタカナ' },
+  { id: 'kanji', label: 'Kanji (N5/N4)', jpLabel: 'かんじ' },
   { id: 'vocabulary', label: 'Kosakata (Vocabulary)', jpLabel: 'ごい' },
   { id: 'grammar', label: 'Tata Bahasa (Grammar)', jpLabel: 'ぶんぽう' },
+  { id: 'reading', label: 'Membaca (Reading)', jpLabel: 'どっかい' },
   { id: 'conversation', label: 'Percakapan (Conversation)', jpLabel: 'かいわ' },
   { id: 'writing', label: 'Latihan Menulis (Writing)', jpLabel: 'かきかた' },
   { id: 'culture', label: 'Budaya Jepang (Culture)', jpLabel: 'ぶんか' },
+  { id: 'jlpt', label: 'Persiapan & Ujian JLPT', jpLabel: 'じぇーえるぴーてぃー' },
   { id: 'general', label: 'Belajar Umum (General)', jpLabel: 'べんきょう' },
 ];
 
@@ -169,11 +172,14 @@ export function computeStudyStatistics(
   const catTotals: Record<StudyCategoryId, number> = {
     hiragana: 0,
     katakana: 0,
+    kanji: 0,
     vocabulary: 0,
     grammar: 0,
+    reading: 0,
     conversation: 0,
     writing: 0,
     culture: 0,
+    jlpt: 0,
     general: 0,
   };
   for (const s of filteredSessions) {

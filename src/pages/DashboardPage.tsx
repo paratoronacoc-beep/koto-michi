@@ -2,12 +2,17 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Award,
   BookOpen,
+  BookOpenText,
+  ClipboardCheck,
   Compass,
   Globe2,
   MessageSquare,
   PenTool,
   RotateCcw,
+  Sparkles,
+  SquareKanban,
   Timer,
   Trophy,
 } from 'lucide-react';
@@ -15,6 +20,8 @@ import { useApp } from '../context/AppContext';
 import { HIRAGANA_BASIC } from '../data/hiragana';
 import { KATAKANA_BASIC } from '../data/katakana';
 import { VOCABULARY_ITEMS } from '../data/vocabulary';
+import { KANJI_ITEMS } from '../data/kanji';
+import { ALL_READING_PASSAGES } from '../data/readingPassages';
 import { CULTURE_SIMULATIONS, CULTURE_TOPICS } from '../data/culture';
 import { DIALOGUE_SCENARIOS } from '../data/conversation';
 import { GRAMMAR_POINTS } from '../data/grammar';
@@ -179,11 +186,11 @@ export const DashboardPage: React.FC = () => {
       <header className="page-header">
         <div>
           <div className="page-kicker">
-            <span className="jp">ことみち</span> · Ekosistem Belajar Bahasa &amp; Budaya Jepang
+            <span className="jp">ことみち</span> · Platform Pembelajaran Bahasa, Membaca &amp; JLPT N5/N4
           </div>
           <h1>Selamat datang di KotoMichi</h1>
           <p className="page-lead">
-            Belajar Kana, 260 kosakata, percakapan, tata bahasa, dan Culture Academy dengan ritme terukur — lokal, offline, dan tanpa akun wajib.
+            Belajar Kana lengkap, 100 Kanji, 26 bacaan Reading Lab, 260 kosakata, Practice Center, budaya Jepang, hingga Simulasi JLPT N5/N4 — lokal, offline, dan tanpa akun wajib.
           </p>
         </div>
 
@@ -433,13 +440,80 @@ export const DashboardPage: React.FC = () => {
               Ekosistem Belajar KotoMichi
             </h3>
 
+            <Link to="/membaca" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <BookOpenText size={17} color="var(--accent-indigo)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Japanese Reading Lab</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    {Object.values(state.readingProgress).filter((r) => r.completed).length}/{ALL_READING_PASSAGES.length} bacaan selesai (Level 0 – JLPT N4)
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
+            <Link to="/latihan" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <Sparkles size={17} color="var(--accent-vermilion)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Koto Practice Center</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    12 kategori · 6 mode · {Object.values(state.mistakeNotebook).filter((m) => !m.resolved).length} catatan kesalahan
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
+            <Link to="/kanji" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <SquareKanban size={17} color="var(--accent-matcha)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Kanji Studio ({KANJI_ITEMS.length} Karakter)</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    {KANJI_ITEMS.filter((k) => Boolean(state.srsCards[k.id])).length}/{KANJI_ITEMS.length} di SRS · 10 unit Pemula, N5 &amp; N4
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
+            <Link to="/jlpt" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <Award size={17} color="var(--accent-amber)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Persiapan JLPT N5 &amp; N4</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    Peta belajar, Tes Diagnostik &amp; Study Planner ({state.studyPlan.dailyMinutesTarget} mnt/hari)
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
+            <Link to="/ujian" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="row-wrap">
+                <ClipboardCheck size={17} color="var(--accent-vermilion)" aria-hidden="true" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>JLPT Mock Examination</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                    {state.mockExamHistory.length > 0
+                      ? `${state.mockExamHistory.length} simulasi tercatat · Terakhir ${state.mockExamHistory[0].level} (${state.mockExamHistory[0].accuracyPct}%)`
+                      : 'Simulasi resmi 3 bagian N5 (90m) & N4 (115m)'}
+                  </div>
+                </div>
+              </div>
+              <ArrowRight size={15} color="var(--ink-muted)" aria-hidden="true" />
+            </Link>
+
             <Link to="/fokus" className="surface-subtle row-between" style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="row-wrap">
                 <Timer size={17} color="var(--accent-vermilion)" aria-hidden="true" />
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Koto Focus — Study Timer</div>
                   <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                    Pomodoro, Stopwatch &amp; 8 kategori belajar
+                    Pomodoro, Stopwatch &amp; 11 kategori belajar
                   </div>
                 </div>
               </div>

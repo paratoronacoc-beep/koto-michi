@@ -1,0 +1,831 @@
+import type { ReadingPassage } from '../types';
+
+export const N5_READING_PASSAGES: ReadingPassage[] = [
+  // N5 Passage 1 — Daily Life (Short Passage)
+  {
+    id: 'read-n5-01',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #1 — Kehidupan Sehari-hari Mahasiswa di Tokyo',
+    japaneseTitle: '東京での 毎日の 生活',
+    topic: 'Aktivitas Harian',
+    genre: 'diary',
+    estimatedMinutes: 4,
+    introId: 'Bacaan pendek gaya JLPT N5 tentang rutinitas pagi, transportasi ke kampus, dan kegiatan sore hari.',
+    sentences: [
+      {
+        id: 'n5-01-s1',
+        segments: [
+          { text: 'わたしは インドネシアから ' },
+          { text: '来', furigana: 'き' },
+          { text: 'た ' },
+          { text: '留学生', furigana: 'りゅうがくせい', vocabId: 'g-n5-01-1' },
+          { text: 'です。' },
+        ],
+        romaji: 'Watashi wa Indoneshia kara kita ryuugakusei desu.',
+        translationId: 'Saya adalah mahasiswa asing yang datang dari Indonesia.',
+      },
+      {
+        id: 'n5-01-s2',
+        segments: [
+          { text: '今', furigana: 'いま' },
+          { text: '、東京の 小さい アパートに ' },
+          { text: '住', furigana: 'す' },
+          { text: 'んでいます。' },
+        ],
+        romaji: 'Ima, Toukyou no chiisai apaato ni sunde imasu.',
+        translationId: 'Sekarang saya tinggal di apartemen kecil di Tokyo.',
+        grammarNoteId: '住んでいます (sedang tinggal/menetap) memakai pola 〜ています untuk keadaan berkelanjutan.',
+      },
+      {
+        id: 'n5-01-s3',
+        segments: [
+          { text: '毎朝', furigana: 'まいあさ' },
+          { text: ' ' },
+          { text: '六時半', furigana: 'ろくじはん' },
+          { text: 'に ' },
+          { text: '起', furigana: 'お' },
+          { text: 'きて、パンと コーヒーを ' },
+          { text: '食', furigana: 'た' },
+          { text: 'べます。' },
+        ],
+        romaji: 'Maiasa rokujihan ni okite, pan to koohii o tabemasu.',
+        translationId: 'Setiap pagi saya bangun pukul 6.30, lalu sarapan roti dan kopi.',
+      },
+      {
+        id: 'n5-01-s4',
+        segments: [
+          { text: '大学', furigana: 'だいがく' },
+          { text: 'までは ' },
+          { text: '電車', furigana: 'でんしゃ', vocabId: 'g-n5-01-2' },
+          { text: 'で 三十分 ぐらい かかります。' },
+        ],
+        romaji: 'Daigaku made wa densha de sanjuppun gurai kakarimasu.',
+        translationId: 'Ke universitas naik kereta memakan waktu sekitar 30 menit.',
+        grammarNoteId: 'かかります menyatakan butuh waktu atau biaya.',
+      },
+      {
+        id: 'n5-01-s5',
+        segments: [
+          { text: '授業', furigana: 'じゅぎょう', vocabId: 'g-n5-01-3' },
+          { text: 'の あとで、いつも ' },
+          { text: '食堂', furigana: 'しょくどう', vocabId: 'g-n5-01-4' },
+          { text: 'で 友だちと 話しながら 昼ごはんを 食べます。' },
+        ],
+        romaji: 'Jugyou no ato de, itsumo shokudou de tomodachi to hanashinagara hirugohan o tabemasu.',
+        translationId: 'Setelah kelas, saya selalu makan siang di kantin sambil mengobrol dengan teman.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-01-1', word: '留学生', reading: 'りゅうがくせい', romaji: 'ryuugakusei', meaningId: 'mahasiswa asing / pelajar internasional', example: 'インドネシアからの留学生です。' },
+      { id: 'g-n5-01-2', word: '電車', reading: 'でんしゃ', romaji: 'densha', meaningId: 'kereta listrik', example: '電車で大学へ行きます。' },
+      { id: 'g-n5-01-3', word: '授業', reading: 'じゅぎょう', romaji: 'jugyou', meaningId: 'pelajaran / perkuliahan', example: '授業は九時に始まります。' },
+      { id: 'g-n5-01-4', word: '食堂', reading: 'しょくどう', romaji: 'shokudou', meaningId: 'kantin / ruang makan', example: '大学の食堂は安いです。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-01-1',
+        type: 'specific-info',
+        promptId: 'Berapa lama waktu yang dibutuhkan penulis untuk pergi ke universitas?',
+        options: ['Sekitar 15 menit jalan kaki', 'Sekitar 30 menit naik kereta', 'Sekitar 1 jam naik bus', 'Sekitar 20 menit naik sepeda'],
+        correctIndex: 1,
+        explanationId: 'Teks menyatakan 「大学までは電車で三十分ぐらいかかります。」',
+        skillTag: 'specific-info',
+      },
+      {
+        id: 'q-n5-01-2',
+        type: 'time-sequence',
+        promptId: 'Kapan penulis makan siang di kantin?',
+        options: ['Sebelum berangkat ke kampus', 'Sebelum pukul 6.30 pagi', 'Setelah kelas selesai (授業のあとで)', 'Pada malam hari sebelum tidur'],
+        correctIndex: 2,
+        explanationId: 'Kalimat terakhir: 「授業のあとで、いつも食堂で...昼ごはんを食べます。」',
+        skillTag: 'time-sequence',
+      },
+    ],
+  },
+
+  // N5 Passage 2 — Notice (Library Hours)
+  {
+    id: 'read-n5-02',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #2 — Pengumuman Perpustakaan Universitas',
+    japaneseTitle: '図書館の お知らせ',
+    topic: 'Kehidupan Kampus',
+    genre: 'notice',
+    estimatedMinutes: 3,
+    introId: 'Membaca pengumuman singkat (お知らせ) khas soal Information Retrieval JLPT N5 tentang jam operasional dan aturan peminjaman.',
+    sentences: [
+      {
+        id: 'n5-02-s1',
+        segments: [
+          { text: '学生', furigana: 'がくせい' },
+          { text: 'の みなさんへ。' },
+        ],
+        romaji: 'Gakusei no minasan e.',
+        translationId: 'Kepada seluruh mahasiswa.',
+      },
+      {
+        id: 'n5-02-s2',
+        segments: [
+          { text: '来週', furigana: 'らいしゅう' },
+          { text: 'の ' },
+          { text: '水曜日', furigana: 'すいようび' },
+          { text: 'は ' },
+          { text: '図書館', furigana: 'としょかん', vocabId: 'g-n5-02-1' },
+          { text: 'の そうじの 日です。' },
+        ],
+        romaji: 'Raishuu no suiyoubi wa toshokan no souji no hi desu.',
+        translationId: 'Hari Rabu minggu depan adalah hari pembersihan perpustakaan.',
+      },
+      {
+        id: 'n5-02-s3',
+        segments: [
+          { text: 'ですから、水曜日は ' },
+          { text: '午前', furigana: 'ごぜん' },
+          { text: ' だけ ' },
+          { text: '開', furigana: 'あ' },
+          { text: 'いています（9:00〜12:00）。' },
+        ],
+        romaji: 'Desu kara, suiyoubi wa gozen dake aite imasu (9:00-12:00).',
+        translationId: 'Oleh karena itu, hari Rabu hanya buka pada pagi hari (09.00–12.00).',
+        grammarNoteId: 'ですから ("oleh karena itu") + だけ ("hanya").',
+      },
+      {
+        id: 'n5-02-s4',
+        segments: [
+          { text: '午後', furigana: 'ごご' },
+          { text: 'は 入れません。' },
+          { text: '本', furigana: 'ほん' },
+          { text: 'を ' },
+          { text: '返', furigana: 'かえ', vocabId: 'g-n5-02-2' },
+          { text: 'す 人は、入り口の 白い ボックスに 入れて ください。' },
+        ],
+        romaji: 'Gogo wa hairemasen. Hon o kaesu hito wa, iriguchi no shiroi bokkusu ni irete kudasai.',
+        translationId: 'Siang hari tidak bisa masuk. Bagi yang mengembalikan buku, silakan masukkan ke kotak putih di pintu masuk.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-02-1', word: '図書館', reading: 'としょかん', romaji: 'toshokan', meaningId: 'perpustakaan', example: '図書館で本を借ります。' },
+      { id: 'g-n5-02-2', word: '返す', reading: 'かえす', romaji: 'kaesu', meaningId: 'mengembalikan', example: '借りた本を返します。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-02-1',
+        type: 'reason-purpose',
+        promptId: 'Mengapa perpustakaan tutup pada Rabu siang minggu depan?',
+        options: ['Karena hari libur nasional', 'Karena ada kegiatan pembersihan perpustakaan (そうじ)', 'Karena sedang ada ujian JLPT', 'Karena listrik padam'],
+        correctIndex: 1,
+        explanationId: 'Kalimat kedua menjelaskan 「来週の水曜日は図書館のそうじの日です」.',
+        skillTag: 'reason-purpose',
+      },
+      {
+        id: 'q-n5-02-2',
+        type: 'specific-info',
+        promptId: 'Jika mahasiswa ingin mengembalikan buku pada Rabu pukul 14.00, apa yang harus dilakukan?',
+        options: ['Masuk ke meja petugas', 'Menunggu sampai minggu depan', 'Memasukkan buku ke kotak putih di pintu masuk', 'Menitipkan ke kantin kampus'],
+        correctIndex: 2,
+        explanationId: 'Pengumuman menginstruksikan 「入り口の白いボックスに入れてください」.',
+        skillTag: 'info-retrieval',
+      },
+    ],
+  },
+
+  // N5 Passage 3 — Short Message (Friend Study Plan)
+  {
+    id: 'read-n5-03',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #3 — Pesan Singkat dari Tanaka',
+    japaneseTitle: 'たなかさんからの メッセージ',
+    topic: 'Teman & Sekolah',
+    genre: 'message',
+    estimatedMinutes: 3,
+    introId: 'Membaca pesan singkat sehari-hari tentang janji belajar bersama dan barang yang perlu dibawa.',
+    sentences: [
+      {
+        id: 'n5-03-s1',
+        segments: [
+          { text: 'リナさん、こんにちは。たなかです。' },
+        ],
+        romaji: 'Rina-san, konnichiwa. Tanaka desu.',
+        translationId: 'Halo Rina, ini Tanaka.',
+      },
+      {
+        id: 'n5-03-s2',
+        segments: [
+          { text: 'あしたの ' },
+          { text: '午後', furigana: 'ごご' },
+          { text: '二時に、駅の 近くの カフェで 漢字を ' },
+          { text: '勉強', furigana: 'べんきょう', vocabId: 'g-n5-03-1' },
+          { text: 'しましょう。' },
+        ],
+        romaji: 'Ashita no gogo niji ni, eki no chikaku no kafe de kanji o benkyou shimashou.',
+        translationId: 'Besok siang pukul 2, mari belajar kanji di kafe dekat stasiun.',
+      },
+      {
+        id: 'n5-03-s3',
+        segments: [
+          { text: 'わたしは ' },
+          { text: '辞書', furigana: 'じしょ', vocabId: 'g-n5-03-2' },
+          { text: 'を 持って 行きます。リナさんは 新しい 教科書を 持って 来て ください。' },
+        ],
+        romaji: 'Watashi wa jisho o motte ikimasu. Rina-san wa atarashii kyoukasho o motte kite kudasai.',
+        translationId: 'Saya akan membawa kamus. Rina tolong bawa buku pelajaran yang baru.',
+        grammarNoteId: '持って行きます (membawa pergi) vs 持って来てください (tolong bawa datang ke tempat pertemuan).',
+      },
+      {
+        id: 'n5-03-s4',
+        segments: [
+          { text: 'おそく なる ときは、電話を して くださいね。' },
+        ],
+        romaji: 'Osoku naru toki wa, denwa o shite kudasai ne.',
+        translationId: 'Kalau akan terlambat, tolong telepon saya ya.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-03-1', word: '勉強', reading: 'べんきょう', romaji: 'benkyou', meaningId: 'belajar', example: 'カフェで漢字を勉強します。' },
+      { id: 'g-n5-03-2', word: '辞書', reading: 'じしょ', romaji: 'jisho', meaningId: 'kamus', example: '辞書を持って行きます。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-03-1',
+        type: 'specific-info',
+        promptId: 'Apa yang diminta untuk dibawa oleh Rina?',
+        options: ['Kamus', 'Buku pelajaran baru (新しい教科書)', 'Laptop', 'Bekal makan siang'],
+        correctIndex: 1,
+        explanationId: 'Tanaka membawa kamus (辞書), sedangkan Rina diminta membawa buku pelajaran baru (新しい教科書).',
+        skillTag: 'specific-info',
+      },
+      {
+        id: 'q-n5-03-2',
+        type: 'specific-info',
+        promptId: 'Di mana dan pukul berapa mereka akan bertemu?',
+        options: ['Di perpustakaan pukul 14.00', 'Di kafe dekat stasiun pukul 14.00', 'Di stasiun pukul 09.00', 'Di rumah Tanaka pukul 15.00'],
+        correctIndex: 1,
+        explanationId: 'Teks menyebutkan 「あしたの午後二時に、駅の近くのカフェで」.',
+        skillTag: 'time-sequence',
+      },
+    ],
+  },
+
+  // N5 Passage 4 — Food & Restaurant
+  {
+    id: 'read-n5-04',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #4 — Restoran Kari di Depan Stasiun',
+    japaneseTitle: '駅の 前の カレーの 店',
+    topic: 'Makanan & Restoran',
+    genre: 'diary',
+    estimatedMinutes: 4,
+    introId: 'Paragraf deskriptif N5 tentang kunjungan ke kedai makan, pilihan menu, dan alasan restoran itu ramai.',
+    sentences: [
+      {
+        id: 'n5-04-s1',
+        segments: [
+          { text: 'きのう、駅の 前に 新しい カレーの ' },
+          { text: '店', furigana: 'みせ', vocabId: 'g-n5-04-1' },
+          { text: 'が できました。' },
+        ],
+        romaji: 'Kinou, eki no mae ni atarashii karee no mise ga dekimashita.',
+        translationId: 'Kemarin, sebuah kedai kari baru buka (selesai dibangun) di depan stasiun.',
+      },
+      {
+        id: 'n5-04-s2',
+        segments: [
+          { text: 'きょうの 昼、同僚の さとうさんと 一緒に ' },
+          { text: '行', furigana: 'い' },
+          { text: 'きました。' },
+        ],
+        romaji: 'Kyou no hiru, douryou no Satou-san to issho ni ikimashita.',
+        translationId: 'Siang hari ini saya pergi bersama rekan kerja saya, Sato.',
+      },
+      {
+        id: 'n5-04-s3',
+        segments: [
+          { text: 'わたしは ' },
+          { text: '野菜', furigana: 'やさい', vocabId: 'g-n5-04-2' },
+          { text: 'カレーを 食べました。少し ' },
+          { text: '辛', furigana: 'から', vocabId: 'g-n5-04-3' },
+          { text: 'かったですが、とても おいしかったです。' },
+        ],
+        romaji: 'Watashi wa yasai karee o tabemashita. Sukoshi karakatta desu ga, totemo oishikatta desu.',
+        translationId: 'Saya makan kari sayur. Agak pedas, tetapi sangat lezat.',
+      },
+      {
+        id: 'n5-04-s4',
+        segments: [
+          { text: '値段', furigana: 'ねだん', vocabId: 'g-n5-04-4' },
+          { text: 'も 七百円で 安いですから、昼ごはんの 時間は 人が 多いです。' },
+        ],
+        romaji: 'Nedan mo nanahyakuen de yasui desu kara, hirugohan no jikan wa hito ga ooi desu.',
+        translationId: 'Karena harganya juga murah (700 yen), saat jam makan siang pengunjungnya ramai.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-04-1', word: '店', reading: 'みせ', romaji: 'mise', meaningId: 'toko / kedai', example: '新しい店ができました。' },
+      { id: 'g-n5-04-2', word: '野菜', reading: 'やさい', romaji: 'yasai', meaningId: 'sayuran', example: '毎日野菜を食べます。' },
+      { id: 'g-n5-04-3', word: '辛い', reading: 'からい', romaji: 'karai', meaningId: 'pedas', example: 'このカレーは少し辛いです。' },
+      { id: 'g-n5-04-4', word: '値段', reading: 'ねだん', romaji: 'nedan', meaningId: 'harga', example: '値段が安いです。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-04-1',
+        type: 'reason-purpose',
+        promptId: 'Mengapa kedai kari itu ramai saat jam makan siang?',
+        options: ['Karena memberikan makan gratis', 'Karena harganya murah (700 yen) dan rasanya enak', 'Karena buka 24 jam', 'Karena satu-satunya toko di kota'],
+        correctIndex: 1,
+        explanationId: 'Kalimat terakhir: 「値段も七百円で安いですから、昼ごはんの時間は人が多いです。」',
+        skillTag: 'reason-purpose',
+      },
+      {
+        id: 'q-n5-04-2',
+        type: 'correct-statement',
+        promptId: 'Manakah pernyataan yang sesuai mengenai makanan yang dipesan penulis?',
+        options: ['Kari ikan yang manis', 'Kari sayur yang sedikit pedas tetapi enak', 'Ramen seharga 900 yen', 'Roti lapis tanpa sayur'],
+        correctIndex: 1,
+        explanationId: 'Penulis memesan 野菜カレー (kari sayur) yang 少し辛かったですが、とてもおいしかったです.',
+        skillTag: 'correct-statement',
+      },
+    ],
+  },
+
+  // N5 Passage 5 — Shopping Sale Notice
+  {
+    id: 'read-n5-05',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #5 — Papan Diskon Supermarket Sakura',
+    japaneseTitle: 'さくらスーパーの セール',
+    topic: 'Belanja',
+    genre: 'notice',
+    estimatedMinutes: 3,
+    introId: 'Membaca informasi diskon harian di supermarket Jepang untuk melatih ketelitian tanggal, hari, dan harga.',
+    sentences: [
+      {
+        id: 'n5-05-s1',
+        segments: [
+          { text: 'さくらスーパーは 毎日 ' },
+          { text: '朝', furigana: 'あさ' },
+          { text: '九時から ' },
+          { text: '夜', furigana: 'よる' },
+          { text: '十時まで です。' },
+        ],
+        romaji: 'Sakura Suupaa wa mainichi asa kuji kara yoru juuji made desu.',
+        translationId: 'Supermarket Sakura buka setiap hari pukul 09.00 pagi hingga 22.00 malam.',
+      },
+      {
+        id: 'n5-05-s2',
+        segments: [
+          { text: '毎週', furigana: 'まいしゅう' },
+          { text: ' 火曜日は ' },
+          { text: '果物', furigana: 'くだもの', vocabId: 'g-n5-05-1' },
+          { text: 'と 野菜が 安く なります。' },
+        ],
+        romaji: 'Maishuu kayoubi wa kudamono to yasai ga yasuku narimasu.',
+        translationId: 'Setiap hari Selasa, buah-buahan dan sayuran menjadi lebih murah.',
+      },
+      {
+        id: 'n5-05-s3',
+        segments: [
+          { text: '今週の 土曜日は お肉と 魚が 二十パーセント ' },
+          { text: '引き', furigana: 'びき', vocabId: 'g-n5-05-2' },
+          { text: 'です。' },
+        ],
+        romaji: 'Konshuu no doyoubi wa oniku to sakana ga nijuupaasento biki desu.',
+        translationId: 'Hari Sabtu minggu ini, daging dan ikan didiskon 20 persen.',
+        grammarNoteId: '〜引き (biki) sangat umum pada stiker harga supermarket Jepang (contoh: 20%引き = diskon 20%).',
+      },
+      {
+        id: 'n5-05-s4',
+        segments: [
+          { text: '買い物', furigana: 'かいもの' },
+          { text: 'の ' },
+          { text: '袋', furigana: 'ふくろ', vocabId: 'g-n5-05-3' },
+          { text: 'は 五円 ですから、エコバッグを 持って 来て ください。' },
+        ],
+        romaji: 'Kaimono no fukuro wa goen desu kara, ekobaggu o motte kite kudasai.',
+        translationId: 'Karena kantong belanja berbayar 5 yen, silakan bawa tas belanja sendiri (eco-bag).',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-05-1', word: '果物', reading: 'くだもの', romaji: 'kudamono', meaningId: 'buah-buahan', example: '火曜日は果物が安いです。' },
+      { id: 'g-n5-05-2', word: '〜引き', reading: '〜びき', romaji: '-biki', meaningId: 'potongan harga / diskon', example: '二十パーセント引きです。' },
+      { id: 'g-n5-05-3', word: '袋', reading: 'ふくろ', romaji: 'fukuro', meaningId: 'kantong / tas plastik', example: '買い物の袋は五円です。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-05-1',
+        type: 'specific-info',
+        promptId: 'Kapan pembeli bisa mendapatkan diskon 20% untuk daging dan ikan?',
+        options: ['Setiap hari Selasa', 'Sabtu minggu ini', 'Setiap malam setelah pukul 22.00', 'Minggu depan'],
+        correctIndex: 1,
+        explanationId: 'Kalimat ketiga: 「今週の土曜日はお肉と魚が二十パーセント引きです。」',
+        skillTag: 'info-retrieval',
+      },
+      {
+        id: 'q-n5-05-2',
+        type: 'true-false',
+        promptId: 'Benar atau salah: Kantong belanja plastik diberikan secara gratis.',
+        options: ['Benar — gratis untuk semua pembeli', 'Salah — kantong belanja dikenakan biaya 5 yen'],
+        correctIndex: 1,
+        explanationId: 'Kalimat keempat: 「買い物の袋は五円ですから」 (kantong belanja 5 yen).',
+        skillTag: 'true-false',
+      },
+    ],
+  },
+
+  // N5 Passage 6 — Directions & Transport
+  {
+    id: 'read-n5-06',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #6 — Petunjuk Arah ke Taman Midori',
+    japaneseTitle: 'みどり公園への 行き方',
+    topic: 'Transportasi & Arah',
+    genre: 'message',
+    estimatedMinutes: 4,
+    introId: 'Memahami petunjuk rute langkah demi langkah (keluar pintu timur, belok kiri/kanan, patokan bangunan).',
+    sentences: [
+      {
+        id: 'n5-06-s1',
+        segments: [
+          { text: 'みどり駅の ' },
+          { text: '東口', furigana: 'ひがしぐち', vocabId: 'g-n5-06-1' },
+          { text: 'を 出て、まっすぐ 五分 ぐらい 歩いて ください。' },
+        ],
+        romaji: 'Midori-eki no higashiguchi o dete, massugu gofun gurai aruite kudasai.',
+        translationId: 'Keluar dari Pintu Timur Stasiun Midori, lalu berjalan lurus sekitar 5 menit.',
+      },
+      {
+        id: 'n5-06-s2',
+        segments: [
+          { text: '大きい ' },
+          { text: '郵便局', furigana: 'ゆうびんきょく', vocabId: 'g-n5-06-2' },
+          { text: 'の ' },
+          { text: '角', furigana: 'かど', vocabId: 'g-n5-06-3' },
+          { text: 'を 右に 曲がります。' },
+        ],
+        romaji: 'Ookii yuubinkyoku no kado o migi ni magarimasu.',
+        translationId: 'Belok kanan di sudut kantor pos yang besar.',
+      },
+      {
+        id: 'n5-06-s3',
+        segments: [
+          { text: 'それから、二分 ぐらい 歩くと、左側に パン屋が 見えます。' },
+        ],
+        romaji: 'Sore kara, nifun gurai aruku to, hidarigawa ni panya ga miemasu.',
+        translationId: 'Setelah itu, berjalan sekitar 2 menit, di sisi kiri akan terlihat toko roti.',
+      },
+      {
+        id: 'n5-06-s4',
+        segments: [
+          { text: 'みどり公園は その パン屋の となりに あります。' },
+        ],
+        romaji: 'Midori kouen wa sono panya no tonari ni arimasu.',
+        translationId: 'Taman Midori berada tepat di sebelah toko roti itu.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-06-1', word: '東口', reading: 'ひがしぐち', romaji: 'higashiguchi', meaningId: 'pintu keluar timur', example: '駅の東口を出ます。' },
+      { id: 'g-n5-06-2', word: '郵便局', reading: 'ゆうびんきょく', romaji: 'yuubinkyoku', meaningId: 'kantor pos', example: '郵便局の角を曲がります。' },
+      { id: 'g-n5-06-3', word: '角', reading: 'かど', romaji: 'kado', meaningId: 'sudut jalan / belokan', example: '次の角を右に曲がってください。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-06-1',
+        type: 'time-sequence',
+        promptId: 'Di mana pejalan kaki harus belok kanan?',
+        options: ['Tepat di depan toko roti', 'Di sudut kantor pos besar (大きい郵便局の角)', 'Sebelum keluar dari stasiun', 'Setelah melewati taman'],
+        correctIndex: 1,
+        explanationId: 'Urutan rute: keluar Pintu Timur → jalan lurus 5 menit → belok kanan di sudut kantor pos besar.',
+        skillTag: 'time-sequence',
+      },
+      {
+        id: 'q-n5-06-2',
+        type: 'specific-info',
+        promptId: 'Di mana lokasi Taman Midori?',
+        options: ['Di dalam stasiun', 'Di sebelah toko roti (パン屋のとなり)', 'Di belakang kantor pos', 'Di seberang pintu barat'],
+        correctIndex: 1,
+        explanationId: 'Kalimat terakhir: 「みどり公園はそのパン屋のとなりにあります。」',
+        skillTag: 'specific-info',
+      },
+    ],
+  },
+
+  // N5 Passage 7 — Short Letter (Travel to Kyoto)
+  {
+    id: 'read-n5-07',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #7 — Surat Singkat dari Kyoto',
+    japaneseTitle: '京都からの 手紙',
+    topic: 'Perjalanan & Wisata',
+    genre: 'letter',
+    estimatedMinutes: 4,
+    introId: 'Membaca surat/kartu pos perjalanan wisata khas N5 tentang pengalaman di Kyoto dan oleh-oleh.',
+    sentences: [
+      {
+        id: 'n5-07-s1',
+        segments: [
+          { text: 'お母さんへ。お元気ですか。わたしは 今、京都に 来ています。' },
+        ],
+        romaji: 'Okaasan e. Ogenki desu ka. Watashi wa ima, Kyouto ni kite imasu.',
+        translationId: 'Untuk Ibu. Apa kabar? Sekarang saya sedang berada di Kyoto.',
+      },
+      {
+        id: 'n5-07-s2',
+        segments: [
+          { text: 'きのうは 古い ' },
+          { text: 'お寺', furigana: 'おてら', vocabId: 'g-n5-07-1' },
+          { text: 'を 三つ 見て、' },
+          { text: '抹茶', furigana: 'まっちゃ', vocabId: 'g-n5-07-2' },
+          { text: 'の お菓子を 食べました。' },
+        ],
+        romaji: 'Kinou wa furui otera o mittsu mite, maccha no okashi o tabemashita.',
+        translationId: 'Kemarin saya melihat tiga kuil tua dan makan camilan matcha.',
+      },
+      {
+        id: 'n5-07-s3',
+        segments: [
+          { text: '京都は とても きれいで、外国からの 旅行者も 多かったです。' },
+        ],
+        romaji: 'Kyouto wa totemo kirei de, gaikoku kara no ryokousha mo ookatta desu.',
+        translationId: 'Kyoto sangat indah, dan wisatawan dari luar negeri juga banyak.',
+      },
+      {
+        id: 'n5-07-s4',
+        segments: [
+          { text: 'あしたの 夕方、' },
+          { text: '新幹線', furigana: 'しんかんせん', vocabId: 'g-n5-07-3' },
+          { text: 'で 東京へ 帰ります。お土産を 買いましたから、楽しみにしていてくださいね。' },
+        ],
+        romaji: 'Ashita no yuugata, shinkansen de Toukyou e kaerimasu. Omiyage o kaimashita kara, tanoshimi ni shite ite kudasai ne.',
+        translationId: 'Besok sore saya pulang ke Tokyo naik Shinkansen. Saya sudah membeli oleh-oleh, jadi nantikan ya.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-07-1', word: 'お寺', reading: 'おてら', romaji: 'otera', meaningId: 'kuil Buddha', example: '京都で古いお寺を見ました。' },
+      { id: 'g-n5-07-2', word: '抹茶', reading: 'まっちゃ', romaji: 'maccha', meaningId: 'teh hijau bubuk matcha', example: '抹茶のお菓子が好きです。' },
+      { id: 'g-n5-07-3', word: '新幹線', reading: 'しんかんせん', romaji: 'shinkansen', meaningId: 'kereta cepat Shinkansen', example: '新幹線で東京へ帰ります。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-07-1',
+        type: 'specific-info',
+        promptId: 'Naik apa penulis akan kembali ke Tokyo?',
+        options: ['Pesawat', 'Bus malam', 'Shinkansen (新幹線)', 'Mobil sewaan'],
+        correctIndex: 2,
+        explanationId: 'Kalimat keempat: 「あしたの夕方、新幹線で東京へ帰ります。」',
+        skillTag: 'specific-info',
+      },
+      {
+        id: 'q-n5-07-2',
+        type: 'main-idea',
+        promptId: 'Apa isi utama surat yang dikirim penulis kepada ibunya?',
+        options: ['Keluhan karena kereta terlambat', 'Kabar perjalanan menyenangkan di Kyoto dan jadwal pulang ke Tokyo', 'Permintaan kiriman uang', 'Pengumuman pindah apartemen'],
+        correctIndex: 1,
+        explanationId: 'Penulis menceritakan kegiatan melihat kuil, mencicipi camilan matcha, membeli oleh-oleh, dan kepulangan besok sore.',
+        skillTag: 'main-idea',
+      },
+    ],
+  },
+
+  // N5 Passage 8 — Weather & Weekend Hobbies
+  {
+    id: 'read-n5-08',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #8 — Rencana Hari Minggu & Cuaca',
+    japaneseTitle: '日曜日の 予定と 天気',
+    topic: 'Cuaca & Hobi',
+    genre: 'diary',
+    estimatedMinutes: 3,
+    introId: 'Memahami kalimat perbandingan rencana jika cerah versus jika hujan pada tingkat N5.',
+    sentences: [
+      {
+        id: 'n5-08-s1',
+        segments: [
+          { text: 'わたしは ' },
+          { text: '写真', furigana: 'しゃしん' },
+          { text: 'を とる ことと、' },
+          { text: '料理', furigana: 'りょうり', vocabId: 'g-n5-08-1' },
+          { text: 'が 好きです。' },
+        ],
+        romaji: 'Watashi wa shashin o toru koto to, ryouri ga suki desu.',
+        translationId: 'Saya suka memotret dan memasak.',
+      },
+      {
+        id: 'n5-08-s2',
+        segments: [
+          { text: '今週の 日曜日、' },
+          { text: '晴', furigana: 'は', vocabId: 'g-n5-08-2' },
+          { text: 'れたら、海の 近くへ 行って 写真を とりたいです。' },
+        ],
+        romaji: 'Konshuu no nichiyoubi, haretara, umi no chikaku e itte shashin o toritai desu.',
+        translationId: 'Hari Minggu minggu ini, jika cerah saya ingin pergi ke dekat laut dan memotret.',
+      },
+      {
+        id: 'n5-08-s3',
+        segments: [
+          { text: 'でも、' },
+          { text: '天気予報', furigana: 'てんきよほう', vocabId: 'g-n5-08-3' },
+          { text: 'では 日曜日は 雨が 降る そうです。' },
+        ],
+        romaji: 'Demo, tenki yohou de wa nichiyoubi wa ame ga furu sou desu.',
+        translationId: 'Tetapi, menurut prakiraan cuaca, hari Minggu katanya akan turun hujan.',
+      },
+      {
+        id: 'n5-08-s4',
+        segments: [
+          { text: '雨の ときは、家で インドネシアの 料理を 作って、映画を 見ます。' },
+        ],
+        romaji: 'Ame no toki wa, ie de Indoneshia no ryouri o tsukutte, eiga o mimasu.',
+        translationId: 'Kalau hujan, saya akan memasak masakan Indonesia di rumah dan menonton film.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-08-1', word: '料理', reading: 'りょうり', romaji: 'ryouri', meaningId: 'masakan / memasak', example: 'インドネシアの料理を作ります。' },
+      { id: 'g-n5-08-2', word: '晴れる', reading: 'はれる', romaji: 'hareru', meaningId: 'cerah (cuaca)', example: 'あしたは晴れるといいですね。' },
+      { id: 'g-n5-08-3', word: '天気予報', reading: 'てんきよほう', romaji: 'tenki yohou', meaningId: 'prakiraan cuaca', example: '毎朝天気予報を見ます。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-08-1',
+        type: 'specific-info',
+        promptId: 'Apa yang akan dilakukan penulis jika hari Minggu turun hujan?',
+        options: ['Tetap pergi ke laut', 'Memasak masakan Indonesia dan menonton film di rumah', 'Pergi ke kantor', 'Bermain sepak bola di taman'],
+        correctIndex: 1,
+        explanationId: 'Kalimat terakhir: 「雨のときは、家でインドネシアの料理を作って、映画を見ます。」',
+        skillTag: 'specific-info',
+      },
+      {
+        id: 'q-n5-08-2',
+        type: 'true-false',
+        promptId: 'Benar atau salah: Prakiraan cuaca memperkirakan hari Minggu akan cerah sepanjang hari.',
+        options: ['Benar — hari Minggu diramalkan cerah', 'Salah — prakiraan cuaca memperkirakan akan turun hujan'],
+        correctIndex: 1,
+        explanationId: 'Teks menyebutkan 「天気予報では日曜日は雨が降るそうです」 (diramalkan turun hujan).',
+        skillTag: 'true-false',
+      },
+    ],
+  },
+
+  // N5 Passage 9 — Information Retrieval (Japanese Class Schedule)
+  {
+    id: 'read-n5-09',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #9 — Jadwal Kelas Bahasa Jepang Daerah',
+    japaneseTitle: 'ちいきの 日本語 クラス 案内',
+    topic: 'Pendidikan & Informasi',
+    genre: 'schedule',
+    estimatedMinutes: 4,
+    introId: 'Latihan soal pencarian informasi (情報検索 / Information Retrieval) bergaya JLPT N5: mencocokkan syarat hari, jam, dan biaya.',
+    sentences: [
+      {
+        id: 'n5-09-s1',
+        segments: [
+          { text: 'さくら市 ' },
+          { text: '国際センター', furigana: 'こくさいセンター', vocabId: 'g-n5-09-1' },
+          { text: 'では、外国人の ための 日本語 クラスが あります。' },
+        ],
+        romaji: 'Sakura-shi Kokusai Sentaa de wa, gaikokujin no tame no Nihongo kurasu ga arimasu.',
+        translationId: 'Di Pusat Internasional Kota Sakura tersedia kelas bahasa Jepang bagi warga asing.',
+      },
+      {
+        id: 'n5-09-s2',
+        segments: [
+          { text: '【Aクラス・ひらがな】水曜日 10:00〜11:30（' },
+          { text: '無料', furigana: 'むりょう', vocabId: 'g-n5-09-2' },
+          { text: '）' },
+        ],
+        romaji: '[A kurasu - Hiragana] Suiyoubi 10:00-11:30 (Muryou).',
+        translationId: '[Kelas A · Hiragana] Rabu 10.00–11.30 (Gratis).',
+      },
+      {
+        id: 'n5-09-s3',
+        segments: [
+          { text: '【Bクラス・会話】土曜日 14:00〜15:30（教科書代 五百円）' },
+        ],
+        romaji: '[B kurasu - Kaiwa] Doyoubi 14:00-15:30 (Kyoukashodai gohyakuen).',
+        translationId: '[Kelas B · Percakapan] Sabtu 14.00–15.30 (Biaya buku 500 yen).',
+      },
+      {
+        id: 'n5-09-s4',
+        segments: [
+          { text: '【Cクラス・漢字】日曜日 10:00〜11:30（教科書代 千円）。どの クラスも 事前の ' },
+          { text: '申し込み', furigana: 'もうしこみ', vocabId: 'g-n5-09-3' },
+          { text: 'が 必要です。' },
+        ],
+        romaji: '[C kurasu - Kanji] Nichiyoubi 10:00-11:30 (Kyoukashodai sen-en). Dono kurasu mo jizen no moushikomi ga hitsuyou desu.',
+        translationId: '[Kelas C · Kanji] Minggu 10.00–11.30 (Biaya buku 1.000 yen). Semua kelas memerlukan pendaftaran sebelumnya.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-09-1', word: '国際センター', reading: 'こくさいセンター', romaji: 'kokusai sentaa', meaningId: 'pusat internasional', example: '市の国際センターで勉強します。' },
+      { id: 'g-n5-09-2', word: '無料', reading: 'むりょう', romaji: 'muryou', meaningId: 'gratis / tanpa biaya', example: 'このクラスは無料です。' },
+      { id: 'g-n5-09-3', word: '申し込み', reading: 'もうしこみ', romaji: 'moushikomi', meaningId: 'pendaftaran / aplikasi', example: '事前の申し込みが必要です。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-09-1',
+        type: 'specific-info',
+        promptId: 'Budi bekerja Senin–Jumat dan ingin belajar percakapan dengan biaya di bawah 800 yen. Kelas mana yang cocok?',
+        options: ['Kelas A (Rabu pagi)', 'Kelas B (Sabtu siang, 500 yen)', 'Kelas C (Minggu pagi, 1.000 yen)', 'Tidak ada kelas yang cocok'],
+        correctIndex: 1,
+        explanationId: 'Kelas B diadakan hari Sabtu (akhir pekan), fokus percakapan (会話), dan biaya bukunya 500 yen (di bawah 800 yen).',
+        skillTag: 'info-retrieval',
+      },
+      {
+        id: 'q-n5-09-2',
+        type: 'correct-statement',
+        promptId: 'Syarat apa yang berlaku untuk SEMUA kelas (A, B, dan C)?',
+        options: ['Semuanya gratis', 'Semua diadakan pagi hari', 'Harus mendaftar terlebih dahulu (事前の申し込み)', 'Hanya untuk mahasiswa universitas'],
+        correctIndex: 2,
+        explanationId: 'Kalimat terakhir: 「どのクラスも事前の申し込みが必要です。」',
+        skillTag: 'correct-statement',
+      },
+    ],
+  },
+
+  // N5 Passage 10 — Workplace / Part-Time Job
+  {
+    id: 'read-n5-10',
+    level: 4,
+    jlptLevel: 'N5',
+    title: 'N5 #10 — Pengalaman Pertama Kerja Paruh Waktu',
+    japaneseTitle: 'はじめての アルバイト',
+    topic: 'Dunia Kerja',
+    genre: 'essay',
+    estimatedMinutes: 4,
+    introId: 'Bacaan N5 tentang pengalaman hari pertama kerja paruh waktu (アルバイト) di toko roti dan salam khas tempat kerja.',
+    sentences: [
+      {
+        id: 'n5-10-s1',
+        segments: [
+          { text: '先月', furigana: 'せんげつ' },
+          { text: 'から、駅の 中の パン屋で ' },
+          { text: 'アルバイト', vocabId: 'g-n5-10-1' },
+          { text: 'を 始めました。' },
+        ],
+        romaji: 'Sengetsu kara, eki no naka no panya de arubaito o hajimemashita.',
+        translationId: 'Sejak bulan lalu saya mulai bekerja paruh waktu di toko roti di dalam stasiun.',
+      },
+      {
+        id: 'n5-10-s2',
+        segments: [
+          { text: 'はじめは パンの 名前を 覚える のが ' },
+          { text: '大変', furigana: 'たいへん', vocabId: 'g-n5-10-2' },
+          { text: 'でした。' },
+        ],
+        romaji: 'Hajime wa pan no namae o oboeru no ga taihen deshita.',
+        translationId: 'Pada awalnya menghafal nama-nama roti cukup berat/sulit.',
+      },
+      {
+        id: 'n5-10-s3',
+        segments: [
+          { text: 'でも、' },
+          { text: '店長', furigana: 'てんちょう', vocabId: 'g-n5-10-3' },
+          { text: 'と 先輩が やさしく 教えて くれましたから、今は 楽しく 働いています。' },
+        ],
+        romaji: 'Demo, tenchou to senpai ga yasashiku oshiete kuremashita kara, ima wa tanoshiku hataraite imasu.',
+        translationId: 'Namun, karena manajer toko dan senior mengajari dengan ramah, sekarang saya bekerja dengan senang.',
+      },
+      {
+        id: 'n5-10-s4',
+        segments: [
+          { text: 'お客さんに 「いらっしゃいませ」と 元気に 言う ことが 大切です。' },
+        ],
+        romaji: 'Okyakusan ni "Irasshaimase" to genki ni iu koto ga taisetsu desu.',
+        translationId: 'Mengucapkan "Irasshaimase" dengan bersemangat kepada pelanggan adalah hal yang penting.',
+      },
+    ],
+    glossary: [
+      { id: 'g-n5-10-1', word: 'アルバイト', reading: 'アルバイト', romaji: 'arubaito', meaningId: 'kerja paruh waktu (part-time)', example: 'パン屋でアルバイトをしています。' },
+      { id: 'g-n5-10-2', word: '大変', reading: 'たいへん', romaji: 'taihen', meaningId: 'berat / cukup sulit', example: 'はじめは仕事が大変でした。' },
+      { id: 'g-n5-10-3', word: '店長', reading: 'てんちょう', romaji: 'tenchou', meaningId: 'manajer / kepala toko', example: '店長はやさしい人です。' },
+    ],
+    questions: [
+      {
+        id: 'q-n5-10-1',
+        type: 'specific-info',
+        promptId: 'Apa yang terasa sulit bagi penulis saat baru mulai bekerja?',
+        options: ['Bangun terlalu pagi', 'Menghafal nama-nama roti (パンの名前を覚えること)', 'Jarak stasiun yang jauh', 'Tidak ada rekan kerja'],
+        correctIndex: 1,
+        explanationId: 'Kalimat kedua: 「はじめはパンの名前を覚えるのが大変でした。」',
+        skillTag: 'specific-info',
+      },
+      {
+        id: 'q-n5-10-2',
+        type: 'reason-purpose',
+        promptId: 'Mengapa sekarang penulis bisa bekerja dengan senang?',
+        options: ['Karena gajinya naik dua kali lipat', 'Karena manajer toko dan senior mengajarinya dengan ramah', 'Karena toko jarang dikunjungi pelanggan', 'Karena pekerjaannya hanya 1 jam'],
+        correctIndex: 1,
+        explanationId: 'Kalimat ketiga: 「店長と先輩がやさしく教えてくれましたから、今は楽しく働いています。」',
+        skillTag: 'reason-purpose',
+      },
+    ],
+  },
+];

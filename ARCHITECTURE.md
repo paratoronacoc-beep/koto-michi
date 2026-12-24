@@ -1,6 +1,6 @@
-# ARCHITECTURE & DESIGN SYSTEM — KotoMichi V2 (ことみち)
+# ARCHITECTURE & DESIGN SYSTEM — KotoMichi V2.2 (ことみち)
 
-Dokumen ini mendefinisikan arsitektur produk, skema data v2 beserta migrasi non-destruktif v1→v2, sistem tanggal kalender lokal, mesin *Streak*, *Koto Focus Timer*, *Koto Study League*, pemisahan modul konten, keamanan, serta spesifikasi **Design System ("Washi & Sumi Editorial")**.
+Dokumen ini mendefinisikan arsitektur produk, skema data v1→v2→v3 beserta migrasi non-destruktif, sistem tanggal kalender lokal, mesin *Streak*, *Koto Focus Timer*, *Koto Study League*, sistem Kana lengkap V2.1, platform Membaca/Kanji/Latihan/JLPT N5–N4 & Mobile Landscape V2.2, keamanan, serta spesifikasi **Design System ("Washi & Sumi Editorial")**.
 
 ---
 
@@ -106,3 +106,43 @@ Routing memakai `HashRouter` agar seluruh *deep link* bekerja 100% stabil di sta
 - **Kana Writing Lab & Multi-Glyph KanjiVG (`src/components/StrokeOrderPlayer.tsx`, `src/pages/WritingLabPage.tsx`):** Menganimasikan kedua glyph penyusun kombinasi Yōon/serapan (`ぎゃ`, `ピュ`, `ファ`) secara berurutan dari data KanjiVG asli, serta menampilkan referensi bentuk jujur tanpa nomor goresan buatan untuk `ヴ`/`ゔ` yang memang belum tersedia di KanjiVG.
 - **Progres Granular Mandiri (`src/services/kanaProgress.ts`):** Menghitung status SRS (*New/Learning/Review/Mastered*) secara independen per kelompok (Dasar, Dakuten, Handakuten, Yōon Dasar, Voiced Yōon, Lanjutan Opsional) — penguasaan huruf dasar (`か`) tidak pernah otomatis menandai variasinya (`が`/`ぱ`) sebagai dikuasai.
 
+---
+
+## 7. Arsitektur Platform Membaca, Latihan & Persiapan JLPT V2.2
+
+V2.2 memperluas KotoMichi dari 13 halaman menjadi **18 halaman** tanpa mengubah fitur atau URL produksi yang sudah ada, sambil meningkatkan kenyamanan **Mobile Landscape** dan persiapan **JLPT N5 & N4**.
+
+### 7.1 Penambahan Sitemap (+5 Halaman Baru, Total 18 Halaman)
+
+| Route | Halaman | Tujuan Utama |
+|-------|---------|--------------|
+| `/membaca` | **Japanese Reading Lab** | 6 level bacaan progresif (Level 0 Kana s.d. Level 5 JLPT N4), 26 bacaan, tampilan dua panel landscape (`.reading-split`), kontrol ukuran font, toggle Furigana/Romaji/Terjemahan, glosarium klik-simpan ke Personal Vocabulary Notebook, highlight kalimat, 7 jenis soal pemahaman, dan Reading Comprehension Analytics. |
+| `/kanji` | **Kanji Studio** | 100 Kanji terkurasi dalam 10 unit (20 Pemula, 40 N5, 40 N4), pemisahan tegas penguasaan Kanji individual vs kosakata majemuk, integrasi FSRS (`itemType: 'kanji'`), 5 mode latihan, dan kanvas latihan tulis responsif dengan panduan proporsi Kyōkasho jujur (tanpa nomor goresan buatan). |
+| `/latihan` | **Koto Practice Center** | 12 kategori latihan × 6 mode (Learning, Test, Timed, Daily Challenge, Weakness, Random), Daily Practice Mix, **Mistake Notebook** lintas kategori, dan **Personal Vocabulary Notebook**. |
+| `/jlpt` | **JLPT N5 & N4 Preparation** | Roadmap bertahap N5 (9 langkah) & N4 (8 langkah), indikator kesiapan N4 berbasis progres aktual (tidak menganggap pengguna siap hanya karena membuka menu), **Diagnostic Assessment** 12 soal, Study Planner terhubung Koto Focus/Streak, dan rujukan resmi JEES/JLPT. |
+| `/ujian` | **JLPT Mock Examination** | Simulasi ujian resmi N5 (`20m / 40m / 30m`) & N4 (`25m / 55m / 35m`) dalam 5 mode, timer countdown berbasis timestamp (tahan reload & rotasi), zero-spoiler selama ujian, layout dua panel `.exam-split`, flag & navigator soal, proteksi keluar & submit ganda, serta laporan hasil 4 keterampilan + review kesalahan. |
+
+### 7.2 Skema State v3 & Migrasi Lossless (`v1/v2 → v3`)
+
+- **`CURRENT_SCHEMA_VERSION = 3`** pada [`src/services/migration.ts`](./src/services/migration.ts).
+- **Backup otomatis non-destruktif:** State v1 dicadangkan ke `kotomichi_backup_v1` dan state v2 ke `kotomichi_backup_v2` sebelum peningkatan skema; ekspor/impor JSON mendukung format v1, v2, dan v3 secara penuh.
+- **Field baru di v3 (`src/types/index.ts`):**
+  - `readingProgress`: riwayat penyelesaian bacaan, akurasi, waktu rata-rata per soal, dan kesulitan per jenis pertanyaan.
+  - `mistakeNotebook`: daftar kesalahan terstruktur per kategori (`kana`, `vocab`, `kanji`, `grammar`, `reading`, `listening`) yang dapat ditandai selesai atau diulang.
+  - `vocabNotebook`: buku catatan kata pribadi dengan pencarian, penambahan manual, dan status penguasaan.
+  - `mockExamHistory` & `activeMockExam`: riwayat ujian tersimpan serta snapshot ujian aktif (`sectionEndsAtMs`, jawaban, flag, soal aktif) untuk pemulihan penuh saat refresh atau rotasi layar.
+  - `diagnosticResult` & `studyPlan`: hasil asesmen diagnostik awal serta target belajar terhubung ke Focus Timer dan Streak.
+  - Kategori Focus Timer diperluas dengan `kanji`, `reading`, dan `jlpt`.
+
+### 7.3 Arsitektur Mobile Landscape & Ketahanan Rotasi
+
+- **Viewport & Safe Area (`index.html`, `src/styles/layout.css`, `src/styles/components.css`):** Menggunakan `viewport-fit=cover`, `100vh` + `100dvh`, serta `env(safe-area-inset-*)` agar konten tidak tertutup notch/home-indicator.
+- **Media Query Khusus Short Landscape:** `@media (orientation: landscape) and (max-height: 540px)` menyembunyikan bottom navigation 64px, menampilkan topbar ringkas 44px dengan 6 tautan cepat `.landscape-quick-nav` (dengan aturan adaptif tambahan `max-width: 720px` agar tetap 0px overflow hingga layar `640×360`), serta mengaktifkan split panel dua kolom (`.reading-split`, `.exam-split`, `.writing-landscape-grid`) dengan panel scroll internal `.landscape-scroll-pane` dan target sentuh minimal `44×44px`.
+- **Ketahanan Rotasi:**
+  - `WritingLabPage.tsx` dan `KanjiPage.tsx` memakai `ResizeObserver` + listener `orientationchange` untuk memetakan ulang skala kanvas tanpa menghapus goresan yang sedang digambar.
+  - `MockExamPage.tsx` menyimpan snapshot ujian (jawaban, flag, indeks soal, timestamp akhir seksi) di state & penyimpanan lokal sehingga orientasi portrait ↔ landscape maupun reload halaman tidak mereset timer atau jawaban.
+
+### 7.4 Bank Soal Orisinal & Mesin Evaluasi JLPT (`src/data/jlpt/`, `src/services/jlptEngine.ts`)
+
+- **Cakupan Bank Soal Terkurasi:** 130 soal unik N5 + 130 soal unik N4 (**260 soal total**), 26 bacaan Reading Lab (termasuk 10 bacaan N5 & 10 bacaan N4), dan 20 naskah Listening (10 N5 + 10 N4), seluruhnya orisinal berbahasa Jepang natural dengan pembahasan bahasa Indonesia (bukan salinan bank soal resmi JLPT).
+- **Evaluasi Jujur (Non-IRT Disclaimer):** Karena JLPT resmi menggunakan *Item Response Theory (IRT)* scaled scoring (2 seksi penilaian resmi dari 3 seksi ujian pada N5/N4), `jlptEngine.ts` menampilkan **Practice Accuracy**, performa per 4 keterampilan, dan **Readiness Indicator** dengan penegasan eksplisit bahwa hasil latihan bukan nilai resmi JLPT.

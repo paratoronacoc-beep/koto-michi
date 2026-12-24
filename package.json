@@ -1,7 +1,7 @@
 {
   "name": "koto-michi",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "KotoMichi (ことみち) — Pendamping belajar bahasa dan budaya Jepang local-first PWA untuk pemula berbahasa Indonesia",
   "type": "module",
   "scripts": {

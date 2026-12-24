@@ -1,11 +1,17 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type {
+  ActiveMockExam,
   ActiveTimerSnapshot,
   DailyActivity,
+  DiagnosticResult,
   FriendLeagueEntry,
   LeagueProfile,
+  MistakeCategory,
+  MockExamResultRecord,
+  PersonalVocabEntry,
   SelfIntroDraft,
   SrsCardRecord,
+  StudyPlanGoal,
   StudySession,
   UserProgressState,
   UserSettings,
@@ -53,6 +59,36 @@ interface AppContextValue {
   addLeagueFriend: (friend: FriendLeagueEntry) => void;
   removeLeagueFriend: (friendId: string) => void;
   deleteLeagueProfile: () => void;
+  // V2.2 Actions
+  recordMistake: (entry: {
+    questionId: string;
+    category: MistakeCategory;
+    level?: 'Basic' | 'N5' | 'N4';
+    prompt: string;
+    correctAnswer: string;
+    userAnswer: string;
+    explanationId: string;
+  }) => void;
+  markMistakeResolved: (questionId: string, resolved?: boolean) => void;
+  removeMistake: (questionId: string) => void;
+  addPersonalVocab: (entry: Omit<PersonalVocabEntry, 'id' | 'addedAt' | 'mastery'>) => void;
+  removePersonalVocab: (id: string) => void;
+  updatePersonalVocabMastery: (id: string, mastery: PersonalVocabEntry['mastery']) => void;
+  recordReadingAttempt: (payload: {
+    passageId: string;
+    correctCount: number;
+    totalCount: number;
+    avgSecondsPerQuestion: number;
+    missedQuestionTypes: string[];
+  }) => void;
+  toggleReadingSentenceBookmark: (passageId: string, sentenceId: string) => void;
+  setActiveMockExam: (exam: ActiveMockExam | null) => void;
+  saveMockExamResult: (result: MockExamResultRecord) => boolean;
+  toggleBookmarkedQuestion: (questionId: string) => void;
+  saveDiagnosticResult: (result: DiagnosticResult) => void;
+  updateStudyPlanGoal: (goal: StudyPlanGoal, dailyMinutesTarget?: number) => void;
+  toggleStudyPlanTask: (taskId: string) => void;
+  recordPracticeActivity: (answered: number, correct: number, focusedSeconds?: number) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
   updateSelfIntro: (patch: Partial<SelfIntroDraft>) => void;
   setLastVisited: (path: string, label: string) => void;
@@ -435,6 +471,327 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
+  // =========================================================================
+  // V2.2 ACTIONS: Mistake Notebook, Personal Vocab, Reading, Mock Exam, Plan
+  // =========================================================================
+
+  const recordMistake = useCallback(
+    (entry: {
+      questionId: string;
+      category: MistakeCategory;
+      level?: 'Basic' | 'N5' | 'N4';
+      prompt: string;
+      correctAnswer: string;
+      userAnswer: string;
+      explanationId: string;
+    }) => {
+      setState((prev) => {
+        const existing = prev.mistakeNotebook[entry.questionId];
+        return {
+          ...prev,
+          mistakeNotebook: {
+            ...prev.mistakeNotebook,
+            [entry.questionId]: {
+              id: existing?.id ?? `mk-${entry.questionId}`,
+              questionId: entry.questionId,
+              category: entry.category,
+              level: entry.level ?? existing?.level,
+              prompt: entry.prompt,
+              correctAnswer: entry.correctAnswer,
+              userAnswer: entry.userAnswer,
+              explanationId: entry.explanationId,
+              mistakeCount: (existing?.mistakeCount ?? 0) + 1,
+              lastMissedAt: new Date().toISOString(),
+              resolved: false,
+              bookmarked: existing?.bookmarked,
+            },
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const markMistakeResolved = useCallback((questionId: string, resolved = true) => {
+    setState((prev) => {
+      const existing = prev.mistakeNotebook[questionId];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        mistakeNotebook: {
+          ...prev.mistakeNotebook,
+          [questionId]: { ...existing, resolved },
+        },
+      };
+    });
+  }, []);
+
+  const removeMistake = useCallback((questionId: string) => {
+    setState((prev) => {
+      if (!prev.mistakeNotebook[questionId]) return prev;
+      const next = { ...prev.mistakeNotebook };
+      delete next[questionId];
+      return { ...prev, mistakeNotebook: next };
+    });
+  }, []);
+
+  const addPersonalVocab = useCallback(
+    (entry: Omit<PersonalVocabEntry, 'id' | 'addedAt' | 'mastery'>) => {
+      setState((prev) => {
+        const already = prev.personalVocabNotebook.some(
+          (v) => v.japanese === entry.japanese && v.reading === entry.reading,
+        );
+        if (already) return prev;
+        const nextEntry: PersonalVocabEntry = {
+          ...entry,
+          id: `pv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          addedAt: new Date().toISOString(),
+          mastery: 'learning',
+        };
+        return {
+          ...prev,
+          personalVocabNotebook: [nextEntry, ...prev.personalVocabNotebook].slice(0, 500),
+        };
+      });
+    },
+    [],
+  );
+
+  const removePersonalVocab = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      personalVocabNotebook: prev.personalVocabNotebook.filter((v) => v.id !== id),
+    }));
+  }, []);
+
+  const updatePersonalVocabMastery = useCallback(
+    (id: string, mastery: PersonalVocabEntry['mastery']) => {
+      setState((prev) => ({
+        ...prev,
+        personalVocabNotebook: prev.personalVocabNotebook.map((v) =>
+          v.id === id ? { ...v, mastery } : v,
+        ),
+      }));
+    },
+    [],
+  );
+
+  const recordReadingAttempt = useCallback(
+    (payload: {
+      passageId: string;
+      correctCount: number;
+      totalCount: number;
+      avgSecondsPerQuestion: number;
+      missedQuestionTypes: string[];
+    }) => {
+      setState((prev) => {
+        const now = new Date();
+        const today = getLocalDateKey(now, prev.settings.timeZone);
+        const existing = prev.readingProgress[payload.passageId];
+        const acc =
+          payload.totalCount > 0 ? Math.round((payload.correctCount / payload.totalCount) * 100) : 0;
+        const prevAttempts = existing?.attempts ?? 0;
+        const avgSec =
+          prevAttempts > 0
+            ? Math.round(
+                ((existing?.averageSecondsPerQuestion ?? payload.avgSecondsPerQuestion) * prevAttempts +
+                  payload.avgSecondsPerQuestion) /
+                  (prevAttempts + 1),
+              )
+            : Math.round(payload.avgSecondsPerQuestion);
+        const mergedMissed = Array.from(
+          new Set([...(existing?.missedQuestionTypes ?? []), ...payload.missedQuestionTypes]),
+        ).slice(0, 20);
+        const prevDay = prev.activityLog[today] ?? emptyDay(today);
+        const xpGain = payload.correctCount * 10 + 15;
+        const estSeconds = Math.min(900, Math.max(45, Math.round(payload.avgSecondsPerQuestion * payload.totalCount)));
+
+        return {
+          ...prev,
+          totalXp: prev.totalXp + xpGain,
+          readingProgress: {
+            ...prev.readingProgress,
+            [payload.passageId]: {
+              passageId: payload.passageId,
+              completed: true,
+              bestAccuracy: Math.max(existing?.bestAccuracy ?? 0, acc),
+              attempts: prevAttempts + 1,
+              totalQuestionsAnswered: (existing?.totalQuestionsAnswered ?? 0) + payload.totalCount,
+              totalCorrect: (existing?.totalCorrect ?? 0) + payload.correctCount,
+              averageSecondsPerQuestion: avgSec,
+              missedQuestionTypes: mergedMissed,
+              bookmarkedSentences: existing?.bookmarkedSentences ?? [],
+              lastReadAt: now.toISOString(),
+            },
+          },
+          activityLog: {
+            ...prev.activityLog,
+            [today]: {
+              ...prevDay,
+              quizAnswered: prevDay.quizAnswered + payload.totalCount,
+              quizCorrect: prevDay.quizCorrect + payload.correctCount,
+              focusedSeconds: (prevDay.focusedSeconds ?? 0) + estSeconds,
+              xpEarned: prevDay.xpEarned + xpGain,
+            },
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const toggleReadingSentenceBookmark = useCallback((passageId: string, sentenceId: string) => {
+    setState((prev) => {
+      const existing = prev.readingProgress[passageId] ?? {
+        passageId,
+        completed: false,
+        bestAccuracy: 0,
+        attempts: 0,
+        totalQuestionsAnswered: 0,
+        totalCorrect: 0,
+        averageSecondsPerQuestion: 0,
+        missedQuestionTypes: [],
+        bookmarkedSentences: [],
+        lastReadAt: new Date().toISOString(),
+      };
+      const exists = existing.bookmarkedSentences.includes(sentenceId);
+      const nextSentences = exists
+        ? existing.bookmarkedSentences.filter((s) => s !== sentenceId)
+        : [...existing.bookmarkedSentences, sentenceId];
+      return {
+        ...prev,
+        readingProgress: {
+          ...prev.readingProgress,
+          [passageId]: { ...existing, bookmarkedSentences: nextSentences },
+        },
+      };
+    });
+  }, []);
+
+  const setActiveMockExam = useCallback((exam: ActiveMockExam | null) => {
+    setState((prev) => ({ ...prev, activeMockExam: exam }));
+  }, []);
+
+  const saveMockExamResult = useCallback((result: MockExamResultRecord): boolean => {
+    let saved = false;
+    setState((prev) => {
+      if (prev.mockExamHistory.some((r) => r.id === result.id)) {
+        return prev;
+      }
+      saved = true;
+      const now = new Date();
+      const today = getLocalDateKey(now, prev.settings.timeZone);
+      const prevDay = prev.activityLog[today] ?? emptyDay(today);
+      const xpGain = Math.max(25, result.correctCount * 8);
+      const addedSeconds = Math.min(7200, Math.max(30, result.timeSpentSeconds));
+
+      return {
+        ...prev,
+        totalXp: prev.totalXp + xpGain,
+        activeMockExam: null,
+        mockExamHistory: [result, ...prev.mockExamHistory].slice(0, 100),
+        activityLog: {
+          ...prev.activityLog,
+          [today]: {
+            ...prevDay,
+            quizAnswered: prevDay.quizAnswered + result.totalQuestions,
+            quizCorrect: prevDay.quizCorrect + result.correctCount,
+            focusedSeconds: (prevDay.focusedSeconds ?? 0) + addedSeconds,
+            xpEarned: prevDay.xpEarned + xpGain,
+          },
+        },
+      };
+    });
+    return saved;
+  }, []);
+
+  const toggleBookmarkedQuestion = useCallback((questionId: string) => {
+    setState((prev) => {
+      const exists = prev.bookmarkedQuestionIds.includes(questionId);
+      return {
+        ...prev,
+        bookmarkedQuestionIds: exists
+          ? prev.bookmarkedQuestionIds.filter((id) => id !== questionId)
+          : [questionId, ...prev.bookmarkedQuestionIds].slice(0, 500),
+      };
+    });
+  }, []);
+
+  const saveDiagnosticResult = useCallback((result: DiagnosticResult) => {
+    setState((prev) => {
+      const nextGoal: StudyPlanGoal =
+        result.recommendedTrack === 'start-kana'
+          ? 'zero'
+          : result.recommendedTrack === 'begin-n4'
+            ? 'jlpt-n4'
+            : 'jlpt-n5';
+      return {
+        ...prev,
+        diagnosticResult: result,
+        studyPlan: {
+          ...prev.studyPlan,
+          goal: nextGoal,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, []);
+
+  const updateStudyPlanGoal = useCallback((goal: StudyPlanGoal, dailyMinutesTarget?: number) => {
+    setState((prev) => ({
+      ...prev,
+      studyPlan: {
+        ...prev.studyPlan,
+        goal,
+        dailyMinutesTarget: dailyMinutesTarget ?? prev.studyPlan.dailyMinutesTarget,
+        updatedAt: new Date().toISOString(),
+      },
+    }));
+  }, []);
+
+  const toggleStudyPlanTask = useCallback((taskId: string) => {
+    setState((prev) => {
+      const today = getLocalDateKey(new Date(), prev.settings.timeZone);
+      const current = prev.studyPlan.dailyChecklist[today] ?? [];
+      const exists = current.includes(taskId);
+      const nextList = exists ? current.filter((id) => id !== taskId) : [...current, taskId];
+      return {
+        ...prev,
+        studyPlan: {
+          ...prev.studyPlan,
+          dailyChecklist: {
+            ...prev.studyPlan.dailyChecklist,
+            [today]: nextList,
+          },
+        },
+      };
+    });
+  }, []);
+
+  const recordPracticeActivity = useCallback((answered: number, correct: number, focusedSeconds = 20) => {
+    setState((prev) => {
+      const now = new Date();
+      const today = getLocalDateKey(now, prev.settings.timeZone);
+      const prevDay = prev.activityLog[today] ?? emptyDay(today);
+      const xpGain = correct * 8 + (answered - correct) * 2;
+      playUiChime(correct >= answered ? 'correct' : 'wrong', prev.settings.uiSoundEffects);
+      return {
+        ...prev,
+        totalXp: prev.totalXp + xpGain,
+        activityLog: {
+          ...prev.activityLog,
+          [today]: {
+            ...prevDay,
+            quizAnswered: prevDay.quizAnswered + answered,
+            quizCorrect: prevDay.quizCorrect + correct,
+            focusedSeconds: (prevDay.focusedSeconds ?? 0) + Math.max(0, focusedSeconds),
+            xpEarned: prevDay.xpEarned + xpGain,
+          },
+        },
+      };
+    });
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<UserSettings>) => {
     setState((prev) => ({
       ...prev,
@@ -554,6 +911,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addLeagueFriend,
     removeLeagueFriend,
     deleteLeagueProfile,
+    recordMistake,
+    markMistakeResolved,
+    removeMistake,
+    addPersonalVocab,
+    removePersonalVocab,
+    updatePersonalVocabMastery,
+    recordReadingAttempt,
+    toggleReadingSentenceBookmark,
+    setActiveMockExam,
+    saveMockExamResult,
+    toggleBookmarkedQuestion,
+    saveDiagnosticResult,
+    updateStudyPlanGoal,
+    toggleStudyPlanTask,
+    recordPracticeActivity,
     updateSettings,
     updateSelfIntro,
     setLastVisited,

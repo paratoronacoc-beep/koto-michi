@@ -15,6 +15,7 @@ import {
   KATAKANA_HANDAKUTEN,
 } from '../data/katakana';
 import { VOCABULARY_ITEMS } from '../data/vocabulary';
+import { KANJI_ITEMS } from '../data/kanji';
 import {
   getTroubleCards,
   MASTERY_LABELS,
@@ -75,6 +76,17 @@ export const ReviewCenterPage: React.FC = () => {
         audioText: v.kana,
       });
     }
+    for (const kj of KANJI_ITEMS) {
+      const ex = kj.exampleVocab[0];
+      map.set(kj.id, {
+        frontPrimary: kj.char,
+        frontBadge: `Kanji · ${kj.level === 'beginner' ? 'Pemula' : `JLPT ${kj.level}`} · Unit ${kj.unit}`,
+        backMain: kj.meaningId,
+        backDetail: `On: ${kj.onyomi.join('・') || '—'} | Kun: ${kj.kunyomi.join('・') || '—'} — ${kj.mnemonicId}`,
+        exampleText: ex ? `${ex.japanese} (${ex.kana}) = ${ex.meaningId}` : kj.exampleSentence.japanese,
+        audioText: ex?.japanese ?? kj.char,
+      });
+    }
     return map;
   }, []);
 
@@ -133,7 +145,7 @@ export const ReviewCenterPage: React.FC = () => {
   }, [state.srsCards]);
 
   const enrollStarterPack = (
-    kind: 'hiragana' | 'hiragana-dakuten' | 'katakana' | 'katakana-dakuten' | 'vocab',
+    kind: 'hiragana' | 'hiragana-dakuten' | 'katakana' | 'katakana-dakuten' | 'vocab' | 'kanji',
   ) => {
     if (kind === 'hiragana') {
       HIRAGANA_BASIC.slice(0, 10).forEach((k) => enrollInSrs(k.id, 'hiragana'));
@@ -147,6 +159,8 @@ export const ReviewCenterPage: React.FC = () => {
       [...KATAKANA_DAKUTEN_ONLY, ...KATAKANA_HANDAKUTEN].forEach((k) =>
         enrollInSrs(k.id, 'katakana'),
       );
+    } else if (kind === 'kanji') {
+      KANJI_ITEMS.slice(0, 10).forEach((kj) => enrollInSrs(kj.id, 'kanji'));
     } else {
       VOCABULARY_ITEMS.slice(0, 10).forEach((v) => enrollInSrs(v.id, 'vocab'));
     }
@@ -353,6 +367,10 @@ export const ReviewCenterPage: React.FC = () => {
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => enrollStarterPack('vocab')}>
               <Plus size={15} aria-hidden="true" />
               <span>+10 Kosakata Awal</span>
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => enrollStarterPack('kanji')}>
+              <Plus size={15} aria-hidden="true" />
+              <span>+10 Kanji Pemula (一–十)</span>
             </button>
             {filter === 'due' && Object.keys(state.srsCards).length > 0 && (
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFilter('all')}>

@@ -300,10 +300,27 @@ export const WritingLabPage: React.FC = () => {
     redrawCanvas(strokes, activeStrokeRef.current);
   }, [strokes, redrawCanvas, state.settings.theme]);
 
+  const boardWrapRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     const onResize = () => redrawCanvas(strokes, activeStrokeRef.current);
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+
+    const wrap = boardWrapRef.current;
+    let observer: ResizeObserver | null = null;
+    if (wrap && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        redrawCanvas(strokes, activeStrokeRef.current);
+      });
+      observer.observe(wrap);
+    }
+
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      observer?.disconnect();
+    };
   }, [strokes, redrawCanvas]);
 
   const toCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>): Point2D => {
@@ -503,7 +520,7 @@ export const WritingLabPage: React.FC = () => {
       </header>
 
       {/* Main Split: Left Canvas Workbench + Right Reference & Picker */}
-      <div className="editorial-split">
+      <div className="writing-landscape-grid">
         {/* Left: Interactive Canvas Studio */}
         <section className="surface stack-md" aria-label="Area kanvas tulis tangan">
           <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
@@ -582,7 +599,7 @@ export const WritingLabPage: React.FC = () => {
           )}
 
           {/* Interactive Square Canvas + SVG Guides */}
-          <div className="writing-board-wrap">
+          <div className="writing-board-wrap" ref={boardWrapRef}>
             {/* Guide Overlay Layer */}
             <svg className="writing-board-guide" viewBox="0 0 109 109" aria-hidden="true">
               {showGrid && (

@@ -126,6 +126,8 @@
   border: 1px solid var(--border-hairline);
   background: var(--bg-subtle);
   color: var(--ink-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tag-indigo {
@@ -1369,5 +1371,444 @@
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   V2.2 Components — Reading Lab, Kanji Studio, Practice Center & JLPT Exam
+   ========================================================================== */
+
+/* Reading Lab Editorial Reader */
+.reading-paper {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-subtle);
+}
+
+.reading-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.reading-passage-body {
+  font-family: var(--font-jp);
+  font-size: var(--reading-font-size, 1.18rem);
+  line-height: 2.35;
+  color: var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reading-passage-body ruby {
+  ruby-position: over;
+}
+
+.reading-passage-body rt {
+  font-family: var(--font-jp);
+  font-size: 0.56em;
+  color: var(--ink-muted);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.reading-sentence-block {
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border-left: 2.5px solid transparent;
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+
+.reading-sentence-block:hover {
+  background: var(--bg-subtle);
+}
+
+.reading-sentence-block.is-highlighted {
+  background: var(--accent-indigo-soft);
+  border-left-color: var(--accent-indigo);
+}
+
+.reading-sentence-block.is-bookmarked {
+  border-left-color: var(--accent-vermilion);
+}
+
+.reading-vocab-token {
+  display: inline;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px dashed var(--accent-indigo);
+  padding: 0 2px;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color var(--dur-fast);
+}
+
+.reading-vocab-token:hover,
+.reading-vocab-token.is-active {
+  background: var(--accent-indigo-soft);
+  color: var(--accent-indigo);
+}
+
+.reading-romaji-line {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.reading-translation-line {
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  margin-top: 3px;
+}
+
+.reading-vocab-drawer {
+  background: var(--bg-subtle);
+  border: 1px solid var(--accent-indigo-border);
+  border-left: 3px solid var(--accent-indigo);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Kanji Studio */
+.kanji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.kanji-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 10px 6px;
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  position: relative;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast);
+}
+
+.kanji-tile:hover {
+  border-color: var(--accent-indigo);
+  background: var(--accent-indigo-soft);
+}
+
+.kanji-tile.selected {
+  border-color: var(--accent-indigo);
+  box-shadow: inset 0 0 0 1px var(--accent-indigo);
+  background: var(--accent-indigo-soft);
+}
+
+.kanji-tile-char {
+  font-family: var(--font-kyokasho);
+  font-size: 1.9rem;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.kanji-tile-meaning {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kanji-specimen-box {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-canvas);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-kyokasho);
+  font-size: 3.6rem;
+  line-height: 1;
+  color: var(--ink-primary);
+  flex-shrink: 0;
+}
+
+/* Practice Center Category Index (Editorial row-grid, not generic card soup) */
+.practice-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.practice-cat-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 76px;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast);
+}
+
+.practice-cat-item:hover {
+  border-color: var(--accent-indigo);
+  background: var(--bg-subtle);
+}
+
+.practice-cat-item.selected {
+  border-color: var(--accent-indigo);
+  background: var(--accent-indigo-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-indigo);
+}
+
+/* JLPT Mock Examination Focus Interface */
+.exam-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow-subtle);
+}
+
+.exam-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-indigo-soft);
+  border: 1px solid var(--accent-indigo-border);
+  color: var(--accent-indigo);
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-timer-pill.is-urgent {
+  background: var(--accent-vermilion-soft);
+  border-color: var(--accent-vermilion-border);
+  color: var(--accent-vermilion);
+}
+
+.exam-option {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  min-height: 48px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  transition: border-color var(--dur-fast), background-color var(--dur-fast);
+}
+
+.exam-option:hover:not(:disabled) {
+  border-color: var(--accent-indigo);
+  background: var(--bg-subtle);
+}
+
+.exam-option.selected {
+  border-color: var(--accent-indigo);
+  background: var(--accent-indigo-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-indigo);
+  font-weight: 700;
+}
+
+.exam-option-index {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  color: var(--ink-secondary);
+}
+
+.exam-option.selected .exam-option-index {
+  background: var(--accent-indigo);
+  border-color: var(--accent-indigo);
+  color: var(--ink-inverse);
+}
+
+.exam-q-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 6px;
+}
+
+.exam-q-num {
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.exam-q-num.answered {
+  background: var(--accent-indigo-soft);
+  border-color: var(--accent-indigo-border);
+  color: var(--accent-indigo);
+}
+
+.exam-q-num.flagged::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-vermilion);
+}
+
+.exam-q-num.current {
+  border-width: 2px;
+  border-color: var(--accent-indigo);
+  background: var(--accent-indigo);
+  color: var(--ink-inverse);
+}
+
+.exam-nav-btn {
+  min-height: 44px;
+}
+
+.star-slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  font-family: var(--font-jp);
+  font-size: 1.05rem;
+}
+
+/* Mobile & Landscape Component Tuning */
+@media (max-width: 768px) {
+  .practice-cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reading-paper {
+    padding: var(--space-4);
+  }
+}
+
+@media (max-width: 480px) {
+  .practice-cat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Size writing canvas to fit full square + controls cleanly on 360px/390px tall landscape phones */
+  .writing-board-wrap {
+    width: min(255px, calc(100vh - 148px));
+    width: min(255px, calc(100dvh - 148px));
+    max-width: 100%;
+  }
+
+  /* Keep quiz options in 2 compact touch-safe columns on landscape phones */
+  .quiz-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .quiz-option {
+    min-height: 46px;
+    padding: 9px 12px;
+    font-size: 0.9rem;
+  }
+
+  .exam-topbar {
+    padding: 6px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .exam-topbar strong {
+    font-size: 0.78rem !important;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .exam-timer-pill {
+    padding: 3px 9px;
+    font-size: 0.84rem;
+  }
+
+  .exam-option {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 0.92rem;
+  }
+
+  .reading-paper {
+    padding: var(--space-4);
+  }
+
+  .reading-passage-body {
+    font-size: var(--reading-font-size, 1.06rem);
+    line-height: 2.15;
+  }
+
+  .practice-cat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .flashcard-stage {
+    min-height: 210px;
+    padding: var(--space-4);
+  }
+}
+
 
 

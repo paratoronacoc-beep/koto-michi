@@ -4,6 +4,7 @@
 
 .app-shell {
   display: flex;
+  min-height: 100vh;
   min-height: 100dvh;
 }
 
@@ -20,6 +21,7 @@
   flex-direction: column;
   z-index: 40;
   overflow-y: auto;
+  padding-left: env(safe-area-inset-left, 0px);
 }
 
 .sidebar-brand {
@@ -143,13 +145,53 @@
   display: none;
   position: sticky;
   top: 0;
-  height: var(--topbar-height);
+  min-height: var(--topbar-height);
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-hairline);
-  padding: 0 var(--space-4);
+  padding: env(safe-area-inset-top, 0px) max(var(--space-4), env(safe-area-inset-right, 0px)) 0 max(var(--space-4), env(safe-area-inset-left, 0px));
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   z-index: 35;
+}
+
+.landscape-quick-nav {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.landscape-quick-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.landscape-quick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+
+.landscape-quick-link:hover {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.landscape-quick-link.active {
+  background: var(--accent-indigo-soft);
+  color: var(--accent-indigo);
+  font-weight: 700;
 }
 
 /* Mobile Bottom Nav */
@@ -159,12 +201,11 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: var(--mobile-nav-height);
+  height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
   background: var(--bg-surface);
   border-top: 1px solid var(--border-hairline);
   z-index: 45;
-  padding: 0 var(--space-2);
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  padding: 0 max(var(--space-2), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(var(--space-2), env(safe-area-inset-left, 0px));
 }
 
 .mobile-bottom-nav-inner {
@@ -339,6 +380,40 @@
   gap: var(--space-3);
 }
 
+/* Dual-Panel Workspace Grids (Desktop & Mobile Landscape) */
+.landscape-split,
+.reading-split,
+.exam-split,
+.writing-landscape-grid {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.landscape-split {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+.reading-split {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+}
+
+.exam-split {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+.writing-landscape-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+}
+
+.landscape-split > *,
+.reading-split > *,
+.exam-split > *,
+.writing-landscape-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .sidebar {
@@ -355,14 +430,18 @@
 
   .main-wrapper {
     margin-left: 0;
-    padding-bottom: calc(var(--mobile-nav-height) + 16px);
+    padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 16px);
   }
 
   .main-content {
-    padding: var(--space-5) var(--space-4) var(--space-8);
+    padding: var(--space-5) max(var(--space-4), env(safe-area-inset-right, 0px)) var(--space-8) max(var(--space-4), env(safe-area-inset-left, 0px));
   }
 
-  .editorial-split {
+  .editorial-split,
+  .landscape-split,
+  .reading-split,
+  .exam-split,
+  .writing-landscape-grid {
     grid-template-columns: 1fr;
   }
 
@@ -381,3 +460,127 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   V2.2 Dedicated Smartphone Landscape Architecture
+   Targets short-height horizontal phones (844x390, 915x412, 800x360, 640x360)
+   without affecting portrait phones or full-height tablets/desktops.
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 540px) {
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  .mobile-topbar {
+    display: flex;
+    min-height: 44px;
+    padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .mobile-topbar .brand-sub {
+    display: none;
+  }
+
+  .landscape-quick-nav {
+    display: flex;
+  }
+
+  .main-wrapper {
+    margin-left: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .main-content {
+    max-width: 100%;
+    padding: 12px max(14px, env(safe-area-inset-right, 0px)) 18px max(14px, env(safe-area-inset-left, 0px));
+  }
+
+  .stack-lg {
+    gap: var(--space-4);
+  }
+
+  .page-header {
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .page-header h1 {
+    font-size: 1.32rem;
+    line-height: 1.2;
+  }
+
+  .page-lead {
+    font-size: 0.8rem;
+    margin-top: 2px;
+    max-width: 78ch;
+  }
+
+  .surface {
+    padding: var(--space-4);
+  }
+}
+
+/* Restore purposeful 2-column horizontal splits on landscape phones >= 580px wide */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 580px) {
+  .editorial-split,
+  .landscape-split {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .reading-split {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.94fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .exam-split {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .writing-landscape-grid {
+    grid-template-columns: minmax(250px, 0.95fr) minmax(0, 1.12fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .two-col-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* Independent internal pane scroll prevents whole-page bounce while reading/testing */
+  .landscape-scroll-pane {
+    max-height: calc(100vh - 96px);
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+  }
+}
+
+/* Narrow smartphone landscape (e.g., 640x360): keep brand seal + all 6 quick-nav links unclipped */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 720px) {
+  .mobile-topbar .brand-text {
+    display: none;
+  }
+
+  .landscape-quick-nav {
+    gap: 2px;
+  }
+
+  .landscape-quick-link {
+    padding: 4px 6px;
+    font-size: 0.72rem;
+    min-height: 34px;
+  }
+}
+

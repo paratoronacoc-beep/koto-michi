@@ -192,4 +192,34 @@ Untuk ekspansi **Koto V2** (Streak, Focus Timer, Study League, 260 Kosakata, 26 
    - Terverifikasi 100% tersedia untuk seluruh 142 huruf tunggal (46+20+5 Hiragana & 46+20+5 Katakana), seluruh kana kecil (`ぁぃぅぇぉ ゃゅょ っ` & `ァィゥェォ ャュョ ッ`), dan `ー` — sehingga seluruh kombinasi 2-huruf Yōon dan bunyi serapan (`ぎゃ`, `ピュ`, `ファ`, `ティ`, `チェ`) dapat dianimasikan sekuensial dengan jalur KanjiVG autentik.
    - Hanya `ヴ` (U+30F4) dan `ゔ` (U+3094) yang tidak tersedia dalam dataset KanjiVG kami; demi kejujuran pedagogis, `StrokeOrderPlayer` dan `WritingLabPage` menampilkan referensi bentuk secara transparan tanpa mengarang nomor maupun arah goresan.
 
+---
 
+## 9. Riset Resmi JLPT N5/N4, Validasi Konten & Mobile Landscape V2.2 (Diverifikasi 23–24 Desember 2026)
+
+### 9.1 Verifikasi Sumber Resmi JLPT & JEES (Diakses 23 Desember 2026)
+
+Pada saat pemeriksaan 23 Desember 2026, domain utama `www.jlpt.jp` menampilkan pengumuman pemeliharaan sistem dan mengarahkan peserta ke portal resmi pelaksana **Japan Educational Exchanges and Services (JEES)**. Seluruh struktur seksi, durasi ujian, jenis soal, dan standar kelulusan resmi N5/N4 diverifikasi langsung dari dokumen resmi JEES 2026 dan panduan JLPT:
+
+1. **JEES — Panduan Pelaksanaan JLPT 2026 (*2026-2 Jisshi Annai*)**
+   - URL: https://info.jees-jlpt.jp/info/2026-2jisshiannnai.html
+   - **Struktur & Durasi Ujian Terverifikasi:**
+     - **JLPT N5 (Total 90 menit):** Pengetahuan Bahasa (Kosakata) **20 menit** | Pengetahuan Bahasa (Tata Bahasa) & Membaca **40 menit** | Mendengarkan **30 menit**.
+     - **JLPT N4 (Total 115 menit):** Pengetahuan Bahasa (Kosakata) **25 menit** | Pengetahuan Bahasa (Tata Bahasa) & Membaca **55 menit** | Mendengarkan **35 menit**.
+2. **Standar Kelulusan & Seksi Penilaian Resmi JLPT**
+   - Rujukan resmi: https://www.jlpt.jp/e/guideline/testsections.html, https://www.jlpt.jp/e/guideline/results.html, https://www.jlpt.jp/e/samples/sampleindex.html, https://www.jlpt.jp/e/guideline/pdf/n5_e_revised.pdf, https://www.jlpt.jp/e/guideline/pdf/n4_e.pdf.
+   - **Perbedaan Seksi Ujian vs Seksi Penilaian (N5 & N4):** Meskipun pelaksanaan ujian dibagi menjadi **3 seksi waktu**, skor resmi JLPT N5/N4 dilaporkan dalam **2 seksi penilaian**:
+     - *Language Knowledge (Vocabulary/Grammar) and Reading*: **0–120** (batas minimal **38/120** untuk N5 maupun N4).
+     - *Listening*: **0–60** (batas minimal **19/60** untuk N5 maupun N4).
+     - *Overall Pass Mark*: **80/180** untuk N5 dan **90/180** untuk N4.
+   - **Kejujuran Penilaian (Kebijakan Non-IRT):** JLPT resmi menggunakan *scaled scoring* berbasis *Item Response Theory (IRT)* sehingga persentase benar mentah **tidak dapat** dikonversi langsung menjadi nilai resmi 0–180. KotoMichi secara eksplisit menampilkan **Practice Accuracy**, analisis 4 keterampilan, dan **Readiness Indicator** dengan catatan transparan bahwa hasil simulasi bukan skor resmi JLPT.
+
+### 9.2 Kepatuhan Hak Cipta & Validasi Linguistik Bank Soal V2.2
+
+- **100% Konten Orisinal:** Tidak satu pun soal, bacaan, atau naskah audio disalin dari buku soal resmi JLPT/JEES. Seluruh **260 soal** (130 N5 + 130 N4), **26 bacaan Reading Lab**, **20 naskah Listening**, dan **100 entri Kanji** disusun orisinal mengikuti tipe kompetensi resmi (termasuk soal khusus N4 *Word Usage* / 用法 yang tidak ada di N5) dan diaudit terhadap akurasi bacaan Kana/Kanji, naturalitas konteks Jepang, kesesuaian distraktor, dan kejelasan pembahasan bahasa Indonesia.
+- **Audit QA Temuan Linguistik:** Selama QA visual & fungsional V2.2, dua ketidaksesuaian prompt pada `n5-or-04` dan `n5-gf-07` terdeteksi dan diperbaiki sehingga 100% kunci jawaban dan penjelasan konsisten dengan kalimat soal.
+- **Kejujuran Penulisan Kanji:** Karena dataset KanjiVG yang dibundel (`strokeOrder.json`) berfokus pada 161 glyph Kana, modul Kanji Studio secara sadar **tidak mengarang nomor/arah goresan Kanji**; sebaliknya menyediakan referensi bentuk *Klee One (Kyōkasho)* dan kanvas evaluasi proporsi jujur.
+
+### 9.3 Keputusan Desain Mobile Landscape
+
+- Berdasarkan pengujian 7 ukuran layar (`1280×800`, `768×1024`, `390×844`, `844×390`, `915×412`, `800×360`, dan `640×360`), tinggi vertikal efektif smartphone landscape sangat terbatas (~360–412px).
+- Solusi yang diadopsi: menyembunyikan bottom navigation 64px saat `orientation: landscape` dan `max-height: 540px`, memadatkan topbar ke 44px dengan 6 tautan cepat tanpa overflow (bahkan pada `640×360`), memadatkan header ujian ke 1 baris (48px), serta memanfaatkan lebar horizontal melalui split dua panel berdampingan untuk Reading Lab, Mock Exam, dan Writing Lab dengan target sentuh ≥ 44×44 CSS px.

@@ -4,6 +4,39 @@ Seluruh perubahan penting pada aplikasi **KotoMichi — Japanese Learning Compan
 
 ---
 
+## [2.2.0] — 2026-12-24 (Mobile Landscape Optimization, Reading Lab, Kanji Studio, Practice Center & JLPT N5/N4 Platform)
+
+### Ditambahkan & Ditingkatkan
+- **Arsitektur Mobile Landscape Khusus (`viewport-fit=cover`, `env(safe-area-inset-*)`, `100dvh` + fallback):**
+  - Menambahkan media query khusus `@media (orientation: landscape) and (max-height: 540px)` yang menyembunyikan bar navigasi bawah mobile (`64px`) dan menggantinya dengan bilah atas ringkas (`44px`) plus navigasi cepat 6 tautan (`Beranda · Membaca · Latihan · JLPT · Ujian · Tulis`) yang pas tanpa terpotong hingga layar `640×360`.
+  - Tata letak dua panel horizontal sejajar (`.reading-split`, `.exam-split`, `.writing-landscape-grid`, `.landscape-split`) dengan panel gulir internal independen (`.landscape-scroll-pane`), target sentuh `≥ 44px`, dan header ujian ringkas 1 baris (`48px`).
+  - **Ketahanan Rotasi Layar:** `WritingLabPage` menambahkan `ResizeObserver` + `orientationchange` agar kanvas HD tetap terkalibrasi tanpa kehilangan goresan saat HP diputar; `MockExamPage` menyimpan seluruh jawaban, flag, dan stempel waktu sesi secara persisten sehingga rotasi maupun *reload* halaman tidak pernah mereset timer atau jawaban.
+- **Japanese Reading Lab (`/membaca` — 6 Tingkat · 26 Bacaan Terkurasi):**
+  - Progresif dari **Level 0 (Kana Reading)**, **Level 1 (Basic Words)**, **Level 2 (Simple Sentences — termasuk pola `わたしはまいにちがっこうへいきます。`)**, **Level 3 (Beginner Paragraphs)**, **Level 4 (10 bacaan JLPT N5)**, hingga **Level 5 (10 bacaan JLPT N4: email kantor, aturan pemilahan sampah, etika kereta, perjalanan, konsultasi karier, esai memasak, magang Hō-Ren-Sō, klinik, latihan bencana, & surat kebiasaan belajar)**.
+  - Dilengkapi pengaturan ukuran font Jepang (`A-/A+`), toggle `ふりがな` (Furigana), toggle Romaji (default mati pada Level 2–5 agar terbiasa membaca langsung), toggle Terjemahan, klik kosakata interaktif untuk simpan langsung ke **Buku Kosakata Pribadi**, sorot & tandai kalimat, kuis pemahaman 7 tipe soal, serta tab **Analitik Membaca** (akurasi, rata-rata waktu/soal, tipe soal yang sering salah, & rekomendasi bacaan berikutnya).
+- **Kanji Learning Studio (`/kanji` — 100 Kanji Terkurasi · 10 Unit):**
+  - 20 Kanji Pemula (Unit 1–2), 40 Kanji JLPT N5 (Unit 3–6), dan 40 Kanji JLPT N4 (Unit 7–10) lengkap dengan Onyomi, Kunyomi, arti Indonesia, jumlah goresan resmi, mnemonik, pemisahan tegas antara kanji tunggal vs kosakata majemuk nyata, kalimat contoh + audio, lompatan kanji terkait, integrasi FSRS (`itemType: 'kanji'` di Daily Review), **5 mode latihan interaktif**, serta **Kanvas Menulis Kanji** dengan panduan proporsi Kyōkasho yang jujur (tanpa mengarang urutan goresan).
+- **Bank Soal Orisinal JLPT N5 & N4 (260 Soal Unik + 20 Skrip Audio):**
+  - **JLPT N5 (130 soal unik + 10 skrip audio):** mencakup seluruh tipe resmi N5 (*Kanji Reading*, *Orthography*, *Context*, *Paraphrase*, *Sentence Grammar*, *Grammar Form*, *Sentence Composition ★*, *Text Grammar*, *Reading Short/Mid/Info Retrieval*, dan *Listening Task/Keypoints/Verbal/Quick*).
+  - **JLPT N4 (130 soal unik + 10 skrip audio):** peningkatan kompleksitas nyata dengan **10 soal khusus N4 Penggunaan Kata (`用法` / Word Usage)**, pasif, kausatif, pengandaian, keigo dasar, susun kalimat ★ N4, wacana email/pengumuman, dan dialog audio kerja/harian.
+- **Persiapan JLPT N5 & N4 (`/jlpt`), Tes Diagnostik & Study Planner:**
+  - Peta belajar **9 tahap N5** & **8 tahap N4** lengkap dengan **Indikator Kesiapan N4 yang jujur** (dihitung dari penguasaan N5 aktual, bukan sekadar membuka menu).
+  - **Tes Diagnostik 12 soal** untuk merekomendasikan titik awal belajar (dengan penafian bukan skor resmi JLPT) + **Study Planner** harian yang sinkron dengan target menit fokus & Streak.
+- **JLPT Mock Examination System (`/ujian`) & Analitik Hasil:**
+  - Mendukung JLPT N5 & N4 dengan 5 mode (*Full Mock Test*, *Vocabulary*, *Grammar & Reading*, *Listening*, *Custom Practice*), durasi resmi JEES 2026 (**N5: 20/40/30 mnt**, **N4: 25/55/35 mnt**), timer *countdown* berbasis *timestamp*, tanpa bocoran jawaban saat ujian aktif, navigasi status soal (*dijawab / kosong / ditandai / aktif*), konfirmasi keluar, serta pencegahan *double submit*.
+  - Laporan hasil mendalam: akurasi latihan, 4 keterampilan (*Kosakata, Tata Bahasa, Membaca, Mendengarkan*), keterampilan terkuat/terlemah, penjelasan transparan **3 bagian ujian vs 2 bagian skor resmi**, standar lulus resmi (**N5: 80/180**, **N4: 90/180**; **38/120** & **19/60**), penafian jujur *IRT scaled scoring*, filter pembahasan (*Semua / Salah / Kosong / Ditandai*), simpan kosakata, bookmark soal sulit, dan **Ulangi Soal yang Salah**.
+- **Koto Practice Center (`/latihan`), Daily Practice Mix & Buku Catatan:**
+  - **12 Kategori Latihan × 6 Mode** (*Learning*, *Test*, *Timed Challenge*, *Daily Challenge*, *Weakness Mode*, *Random Practice*), **Daily Practice Mix** (5 Kana + 5 Kosakata + 5 Tata Bahasa + Bacaan + 3 Mendengarkan), **Buku Kesalahan (Mistake Notebook)** otomatis lintas modul, dan **Buku Kosakata Pribadi (Personal Vocabulary Notebook)**.
+- **Skema Data v3 & Migrasi Non-Destruktif (`v1/v2 → v3`):**
+  - Migrasi otomatis lossless dengan cadangan `kotomichi_backup_v2` dan kompatibilitas penuh Export/Import JSON v1, v2, dan v3.
+
+### Pengujian & Verifikasi (QA V2.2)
+- **Automated Tests (Vitest):** **43/43 tes lulus** (`6` file termasuk `v22Jlpt.test.ts` baru memverifikasi integritas 100 Kanji, 26 bacaan, 260 soal JLPT, 20 skrip audio, durasi JEES, timer timestamp, diagnostik, kesiapan N4, dan migrasi `v2→v3`).
+- **Static & Security Checks:** `tsc -b` 0 error, `eslint .` 0 error/warning, `npm audit --omit=dev` 0 vulnerability, PWA build (`dist/sw.js`, 60 precache entries) bersih.
+- **Multi-Viewport Browser QA (7 Ukuran Layar + Rotasi):** Terverifikasi langsung di Desktop (`1280×800`), Tablet (`768×1024`), Portrait (`390×844`), dan seluruh Mobile Landscape (`844×390`, `915×412`, `800×360`, `640×360`) dengan **`0px` horizontal overflow**, **`0` error runtime JS**, rotasi tanpa kehilangan goresan Writing Lab maupun jawaban/timer Mock Exam, serta inspeksi visual screenshot langsung (termasuk perbaikan 3 temuan kecil QA sebelum rilis).
+
+---
+
 ## [2.1.1] — 2026-12-23 (Living Flame Streak Redesign & Animations)
 
 ### Ditingkatkan

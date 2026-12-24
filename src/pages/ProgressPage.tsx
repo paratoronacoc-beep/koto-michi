@@ -5,6 +5,8 @@ import { useApp } from '../context/AppContext';
 import { ALL_HIRAGANA, HIRAGANA_BASIC } from '../data/hiragana';
 import { ALL_KATAKANA, KATAKANA_BASIC } from '../data/katakana';
 import { VOCABULARY_ITEMS } from '../data/vocabulary';
+import { KANJI_ITEMS } from '../data/kanji';
+import { ALL_READING_PASSAGES } from '../data/readingPassages';
 import { LEARNING_MILESTONES } from '../data/curriculum';
 import { getTroubleCards } from '../services/srs';
 import { computeKanaScriptProgress } from '../services/kanaProgress';
@@ -91,6 +93,11 @@ export const ProgressPage: React.FC = () => {
     const kMastered = ALL_KATAKANA.filter((k) => state.srsCards[k.id]?.mastery === 'mastered').length;
     const vocabStudied = VOCABULARY_ITEMS.filter((v) => Boolean(state.srsCards[v.id])).length;
     const vocabMastered = VOCABULARY_ITEMS.filter((v) => state.srsCards[v.id]?.mastery === 'mastered').length;
+    const kanjiStudied = KANJI_ITEMS.filter((k) => Boolean(state.srsCards[k.id])).length;
+    const kanjiMastered = KANJI_ITEMS.filter((k) => state.srsCards[k.id]?.mastery === 'mastered').length;
+    const readingCompleted = ALL_READING_PASSAGES.filter(
+      (p) => state.readingProgress[p.id]?.completed,
+    ).length;
 
     const writingValues = Object.values(state.writingStats);
     const writtenUnique = writingValues.length;
@@ -121,6 +128,9 @@ export const ProgressPage: React.FC = () => {
       kMastered,
       vocabStudied,
       vocabMastered,
+      kanjiStudied,
+      kanjiMastered,
+      readingCompleted,
       writtenUnique,
       writingAvg,
       totalQuizAnswered,
@@ -143,6 +153,9 @@ export const ProgressPage: React.FC = () => {
     });
     VOCABULARY_ITEMS.forEach((v) => {
       allLookup.set(v.id, { display: v.japanese, reading: `${v.romaji} · ${v.meaningId}` });
+    });
+    KANJI_ITEMS.forEach((kj) => {
+      allLookup.set(kj.id, { display: kj.char, reading: `${kj.meaningId} (Unit ${kj.unit})` });
     });
 
     return cards
@@ -583,6 +596,49 @@ export const ProgressPage: React.FC = () => {
                   ))}
               </div>
             )}
+          </section>
+
+          {/* V2.2 Kanji, Reading Lab & JLPT Mock Exam Progress */}
+          <section className="surface stack-md" aria-labelledby="v22-analytics-heading">
+            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <h2 id="v22-analytics-heading">Kemajuan Kanji, Membaca &amp; JLPT</h2>
+              <div className="row-wrap">
+                <Link to="/membaca" className="btn btn-secondary btn-sm">Reading Lab</Link>
+                <Link to="/ujian" className="btn btn-secondary btn-sm">JLPT Mock Exam</Link>
+              </div>
+            </div>
+            <div className="metric-strip">
+              <div className="metric-cell">
+                <span className="metric-label">Kanji SRS</span>
+                <span className="metric-value">
+                  {analytics.kanjiStudied}/{KANJI_ITEMS.length}
+                </span>
+                <span className="metric-note">{analytics.kanjiMastered} mastered</span>
+              </div>
+              <div className="metric-cell">
+                <span className="metric-label">Reading Lab</span>
+                <span className="metric-value">
+                  {analytics.readingCompleted}/{ALL_READING_PASSAGES.length}
+                </span>
+                <span className="metric-note">Bacaan Level 0–N4 selesai</span>
+              </div>
+              <div className="metric-cell">
+                <span className="metric-label">Simulasi JLPT</span>
+                <span className="metric-value">{state.mockExamHistory.length}</span>
+                <span className="metric-note">
+                  {state.mockExamHistory[0]
+                    ? `Terakhir: ${state.mockExamHistory[0].level} (${state.mockExamHistory[0].accuracyPct}%)`
+                    : 'Belum ada simulasi'}
+                </span>
+              </div>
+              <div className="metric-cell">
+                <span className="metric-label">Buku Catatan</span>
+                <span className="metric-value">{state.personalVocabNotebook.length}</span>
+                <span className="metric-note">
+                  {Object.values(state.mistakeNotebook).filter((m) => !m.resolved).length} kesalahan aktif
+                </span>
+              </div>
+            </div>
           </section>
 
           {/* Activity History (Local Calendar Dates) */}
